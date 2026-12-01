@@ -20,24 +20,28 @@ function createBoard(size: number): Cell[][] {
   return board
 }
 
+function cellToText(cell: Cell): string {
+  if (cell === EMPTY) {
+    return '・'
+  } else if (cell === BLACK) {
+    return '●'
+  } else {
+    return '○'
+  }
+}
+
 function printBoard(board: Cell[][]): void {
   for (const row of board) {
     let line = ''
     for (const cell of row) {
-      if (cell === EMPTY) {
-        line += '・'
-      } else if (cell === BLACK) {
-        line += '●'
-      } else if (cell === WHITE) {
-        line += '○'
-      }
+      line += cellToText(cell)
     }
     console.log(line)
   }
 }
 
 function isInside(row: number, col: number): boolean {
-  return row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE
+  return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE
 }
 
 const gameBoard: Cell[][] = createBoard(BOARD_SIZE)
@@ -53,6 +57,27 @@ console.log(isInside(0, 0))
 console.log(isInside(-1, 3))
 console.log(isInside(2, 6))
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
+const app = document.querySelector<HTMLDivElement>('#app')!
+app.innerHTML = `
   <h1>Study Arcade</h1>
 `
+
+const boardEl = document.createElement('div')
+boardEl.className = 'board'
+app.appendChild(boardEl)
+
+function renderBoard(board: Cell[][], container: HTMLElement): void {
+  for (const row of board) {
+    const r = document.createElement('div')
+    r.className = 'row'
+    for (const cell of row) {
+      const c = document.createElement('span')
+      c.className = 'cell'
+      c.textContent = cellToText(cell)
+      r.appendChild(c)
+    }
+    container.appendChild(r)
+  }
+}
+
+renderBoard(gameBoard, boardEl)
