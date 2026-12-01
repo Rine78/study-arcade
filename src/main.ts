@@ -66,10 +66,18 @@ const boardEl = document.createElement('div')
 boardEl.className = 'board'
 app.appendChild(boardEl)
 
+const currentPlayerEl = document.createElement('h2')
+app.appendChild(currentPlayerEl)
+
 let currentPlayer: Cell = BLACK
 
+function renderStatus(): void {
+  currentPlayerEl.textContent =
+    currentPlayer === BLACK ? '先手の番' : '後手の番'
+}
+
 function renderBoard(board: Cell[][], container: HTMLElement): void {
-  container.style.gridTemplateColumns = `repeat(${board.length}, 48px)`
+  container.style.gridTemplateColumns = `repeat(${board.length}, var(--cell-size))`
   container.replaceChildren()
   for (let i = 0; i < board.length; i++) {
     for (let j = 0; j < board[i].length; j++) {
@@ -83,10 +91,15 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
         currentPlayer = currentPlayer === BLACK ? WHITE : BLACK
         renderBoard(board, container)
       })
-      cellEl.textContent = cellToText(board[i][j])
+      if (board[i][j] !== EMPTY) {
+        const stoneEl = document.createElement('div')
+        stoneEl.className = `stone ${board[i][j]}`
+        cellEl.appendChild(stoneEl)
+      }
       container.appendChild(cellEl)
     }
   }
+  renderStatus()
 }
 
 renderBoard(gameBoard, boardEl)
