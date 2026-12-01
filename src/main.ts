@@ -66,17 +66,28 @@ const boardEl = document.createElement('div')
 boardEl.className = 'board'
 app.appendChild(boardEl)
 
+let currentPlayer: Cell = BLACK
+
 function renderBoard(board: Cell[][], container: HTMLElement): void {
-  for (const row of board) {
-    const r = document.createElement('div')
-    r.className = 'row'
-    for (const cell of row) {
-      const c = document.createElement('span')
-      c.className = 'cell'
-      c.textContent = cellToText(cell)
-      r.appendChild(c)
+  container.replaceChildren()
+  for (let i = 0; i < board.length; i++) {
+    const rowEl = document.createElement('div')
+    rowEl.className = 'row'
+    for (let j = 0; j < board[i].length; j++) {
+      const cellEl = document.createElement('span')
+      cellEl.className = 'cell'
+      cellEl.addEventListener('click', () => {
+        if (board[i][j] !== EMPTY) {
+          return
+        }
+        board[i][j] = currentPlayer
+        currentPlayer = currentPlayer === BLACK ? WHITE : BLACK
+        renderBoard(board, container)
+      })
+      cellEl.textContent = cellToText(board[i][j])
+      rowEl.appendChild(cellEl)
     }
-    container.appendChild(r)
+    container.appendChild(rowEl)
   }
 }
 
