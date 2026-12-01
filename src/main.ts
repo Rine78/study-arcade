@@ -69,10 +69,9 @@ app.appendChild(boardEl)
 let currentPlayer: Cell = BLACK
 
 function renderBoard(board: Cell[][], container: HTMLElement): void {
+  container.style.gridTemplateColumns = `repeat(${board.length}, 48px)`
   container.replaceChildren()
   for (let i = 0; i < board.length; i++) {
-    const rowEl = document.createElement('div')
-    rowEl.className = 'row'
     for (let j = 0; j < board[i].length; j++) {
       const cellEl = document.createElement('span')
       cellEl.className = 'cell'
@@ -85,9 +84,8 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
         renderBoard(board, container)
       })
       cellEl.textContent = cellToText(board[i][j])
-      rowEl.appendChild(cellEl)
+      container.appendChild(cellEl)
     }
-    container.appendChild(rowEl)
   }
 }
 

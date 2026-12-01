@@ -1,0 +1,15 @@
+.board {
+  display: grid;
+  gap: 2px;
+  background: black;
+  width: fit-content;
+  padding: 2px;
+}
+
+.cell {
+  height: 48px;
+  background: #00b000;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+}
