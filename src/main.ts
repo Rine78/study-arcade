@@ -11,8 +11,6 @@ import {
   createInitialBoard,
 } from './othello/rules'
 
-import { loadQuestions } from './quiz/question'
-
 function playerName(player: Cell): string {
   return player === BLACK ? '先手(黒)' : '後手(白)'
 }
@@ -87,5 +85,3 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
 }
 
 renderBoard(gameBoard, boardEl)
-
-const questions = await loadQuestions('sample')
