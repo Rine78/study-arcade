@@ -1,105 +1,17 @@
 import './style.css'
-
-const BOARD_SIZE = 6
-
-type Cell = 'empty' | 'black' | 'white'
-const EMPTY: Cell = 'empty'
-const BLACK: Cell = 'black'
-const WHITE: Cell = 'white'
-const center = BOARD_SIZE / 2
-
-const DIRECTIONS: [number, number][] = [
-  [-1, 0],
-  [0, -1],
-  [1, 0],
-  [0, 1],
-  [1, 1],
-  [-1, -1],
-  [-1, 1],
-  [1, -1],
-]
-
-function createBoard(size: number): Cell[][] {
-  const board: Cell[][] = []
-  for (let i = 0; i < size; i++) {
-    const row: Cell[] = []
-    for (let j = 0; j < size; j++) {
-      row.push(EMPTY)
-    }
-    board.push(row)
-  }
-  return board
-}
-
-function isInside(row: number, col: number): boolean {
-  return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE
-}
-
-function opponent(player: Cell): Cell {
-  return player === BLACK ? WHITE : BLACK
-}
-
-function getFlipsInDirection(
-  board: Cell[][],
-  row: number,
-  col: number,
-  dr: number,
-  dc: number,
-  player: Cell,
-): [number, number][] {
-  const flips: [number, number][] = []
-  let r = row + dr
-  let c = col + dc
-  while (isInside(r, c) && board[r][c] === opponent(player)) {
-    flips.push([r, c])
-    r += dr
-    c += dc
-  }
-  if (isInside(r, c) && board[r][c] === player) {
-    return flips
-  } else {
-    return []
-  }
-}
-
-function getFlips(
-  board: Cell[][],
-  row: number,
-  col: number,
-  player: Cell,
-): [number, number][] {
-  if (board[row][col] !== EMPTY) {
-    return []
-  }
-  const flips: [number, number][] = []
-  for (const [dr, dc] of DIRECTIONS) {
-    flips.push(...getFlipsInDirection(board, row, col, dr, dc, player))
-  }
-  return flips
-}
-
-function hasValidMove(board: Cell[][], player: Cell): boolean {
-  for (let i = 0; i < board.length; i++) {
-    for (let j = 0; j < board[i].length; j++) {
-      if (getFlips(board, i, j, player).length > 0) {
-        return true
-      }
-    }
-  }
-  return false
-}
-
-function countStones(board: Cell[][], player: Cell): number {
-  let count = 0
-  for (const r of board) {
-    for (const c of r) {
-      if (c === player) {
-        count++
-      }
-    }
-  }
-  return count
-}
+import {
+  type Cell,
+  BOARD_SIZE,
+  BLACK,
+  WHITE,
+  EMPTY,
+  center,
+  opponent,
+  createBoard,
+  hasValidMove,
+  getFlips,
+  countStones,
+} from './othello/rules'
 
 function playerName(player: Cell): string {
   return player === BLACK ? '先手(黒)' : '後手(白)'
