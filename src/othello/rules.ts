@@ -133,3 +133,7 @@ export function canPlace(
 ): boolean {
   return getFlips(board, row, col, player).length !== 0
 }
+
+export function isGameOver(board: Cell[][]): boolean {
+  return !hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)
+}

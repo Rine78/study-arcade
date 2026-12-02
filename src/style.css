@@ -1,58 +1,235 @@
+/* ========================================
+   色と大きさ(雰囲気を変えるときは、ここだけ書き換える)
+   ======================================== */
 :root {
   --cell-size: 64px;
+  --radius: 8px;
+
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-text: #222831;
+  --color-muted: #6b7280;
+  --color-border: #d9dde3;
+  --color-accent: #2f6fde;
+  --color-accent-soft: #e6eefc;
+  --color-danger: #d64545;
+
+  --color-board: #2e8b57;
+  --color-board-hover: #3aa06a;
+  --color-board-line: #1f5f3b;
+  --color-selected: #ffd84d;
 }
 
+/* ========================================
+   ページ全体
+   ======================================== */
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: system-ui, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  line-height: 1.5;
+}
+
+#app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+/* 盤面と情報欄を横に並べる */
+.game {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+/* ========================================
+   盤面
+   ======================================== */
 .board {
   display: grid;
   gap: 2px;
-  background: black;
+  background: var(--color-board-line);
   width: fit-content;
   padding: 2px;
+  border-radius: var(--radius);
+  flex-shrink: 0;
 }
 
 .cell {
+  position: relative;
   height: var(--cell-size);
-  background: #00b000;
+  background: var(--color-board);
   display: grid;
   place-items: center;
-  cursor: pointer;
+  overflow: hidden;
 }
 
-.cell:hover {
-  background: #33cc33;
+/* 置けるマスだけ、マウスを乗せたときに反応する */
+.cell.placeable {
+  cursor: pointer;
+}
+.cell.placeable:hover {
+  background: var(--color-board-hover);
+}
+
+.cell.selected {
+  outline: 3px solid var(--color-selected);
+  outline-offset: -3px;
 }
 
 .stone {
   width: 80%;
   height: 80%;
   border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
 }
 .stone.black {
-  background: black;
+  background: #1b1b1b;
 }
 .stone.white {
-  background: white;
+  background: #fafafa;
 }
 
+/* 問題文の最初の部分 */
 .preview {
+  padding: 2px;
+  font-size: 10px;
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  word-break: break-all;
+}
+
+/* 誤答した回数の印(マスの右上) */
+.mistake-mark {
+  position: absolute;
+  top: 2px;
+  right: 4px;
   font-size: 11px;
-  color: white;
+  font-weight: bold;
+  color: var(--color-danger);
+  text-shadow: 0 0 2px white;
 }
 
-.cell.selected {
-  outline: 3px solid yellow;
-  outline-offset: -3px;
+/* ========================================
+   情報欄(プレイヤー・状態・問題)
+   ======================================== */
+.side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
+.players {
+  display: flex;
+  gap: 8px;
+}
+
+.player {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+/* 今の手番のプレイヤー */
+.player.active {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.player-stone {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+.player-stone.black {
+  background: #1b1b1b;
+}
+.player-stone.white {
+  background: #fafafa;
+}
+
+.player-name {
+  font-weight: bold;
+}
+
+.player-info {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.status {
+  margin: 0;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* 問題のカード。中身が空のとき(マスを選んでいないとき)は表示しない */
 .question {
-  margin-top: 16px;
-  max-width: 400px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.question:empty {
+  display: none;
 }
 
-.question button {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 8px;
+.question-text {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice {
+  padding: 10px 12px;
+  font-size: 15px;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.choice:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+/* ========================================
+   画面が狭いとき(スマホなど)は縦に並べる
+   ======================================== */
+@media (max-width: 720px) {
+  :root {
+    --cell-size: 48px;
+  }
+
+  .game {
+    flex-direction: column;
+  }
+
+  .side {
+    width: 100%;
+  }
 }

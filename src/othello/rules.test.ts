@@ -10,6 +10,7 @@ import {
   hasValidMove,
   placeStone,
   canPlace,
+  isGameOver,
   EMPTY,
 } from './rules'
 
@@ -221,5 +222,44 @@ describe('canPlace', () => {
   ])('黒は (%i, %i) に置けない', (row, col) => {
     const board = createInitialBoard()
     expect(canPlace(board, row, col, BLACK)).toBe(false)
+  })
+})
+
+describe('isGameOver', () => {
+  test('初期配置では終わっていない', () => {
+    expect(isGameOver(createInitialBoard())).toBe(false)
+  })
+
+  test('片方だけ置ける(パスの場面)なら終わっていない', () => {
+    // prettier-ignore
+    const board = boardFrom([
+      'B B B .',
+      '. . . .',
+      '. . . .',
+      'B W . .',
+    ])
+    expect(isGameOver(board)).toBe(false)
+  })
+
+  test('空きマスが残っていても、どちらも置けなければ終わり', () => {
+    // prettier-ignore
+    const board = boardFrom([
+      'B B . .',
+      'B . . .',
+      '. . . .',
+      '. . . .',
+    ])
+    expect(isGameOver(board)).toBe(true)
+  })
+
+  test('全部埋まっていれば終わり', () => {
+    // prettier-ignore
+    const board = boardFrom([
+      'B B W W',
+      'B B W W',
+      'W W B B',
+      'W W B B',
+    ])
+    expect(isGameOver(board)).toBe(true)
   })
 })

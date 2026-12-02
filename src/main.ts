@@ -10,6 +10,7 @@ import {
   countStones,
   createInitialBoard,
   canPlace,
+  isGameOver,
 } from './othello/rules'
 import { isCorrect, loadQuestions, previewText } from './quiz/question'
 import { assignQuestions } from './quiz/assign'
@@ -31,16 +32,29 @@ app.innerHTML = `
   <h1>Study Arcade</h1>
 `
 
+const gameEl = document.createElement('div')
+gameEl.className = 'game'
+app.appendChild(gameEl)
+
 const boardEl = document.createElement('div')
 boardEl.className = 'board'
-app.appendChild(boardEl)
+gameEl.appendChild(boardEl)
 
-const currentPlayerEl = document.createElement('h2')
-app.appendChild(currentPlayerEl)
+const sideEl = document.createElement('div')
+sideEl.className = 'side'
+gameEl.appendChild(sideEl)
+
+const playersEl = document.createElement('div')
+playersEl.className = 'players'
+sideEl.appendChild(playersEl)
+
+const currentPlayerEl = document.createElement('p')
+currentPlayerEl.className = 'status'
+sideEl.appendChild(currentPlayerEl)
 
 const questionEl = document.createElement('div')
 questionEl.className = 'question'
-app.appendChild(questionEl)
+sideEl.appendChild(questionEl)
 
 let currentPlayer: Cell = BLACK
 let message = ''
@@ -73,21 +87,48 @@ function endTurn(board: Cell[][]): void {
 function renderStatus(board: Cell[][]): void {
   if (loser !== null) {
     currentPlayerEl.textContent = `${playerName(loser)}の負け(同じマスで${MAX_MISTAKES}回誤答)`
-  } else if (!hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)) {
+  } else if (isGameOver(board)) {
     const bl = countStones(board, BLACK)
     const wh = countStones(board, WHITE)
-    currentPlayerEl.textContent = `${playerName(BLACK)}/${bl}個 ${playerName(WHITE)}/${wh}個`
     if (bl === wh) {
-      currentPlayerEl.textContent += ' 引き分け'
+      currentPlayerEl.textContent = '引き分け'
     } else {
       const winPlayer = bl > wh ? playerName(BLACK) : playerName(WHITE)
-      currentPlayerEl.textContent += ` ${winPlayer}の勝ち`
+      currentPlayerEl.textContent = `${winPlayer}の勝ち`
     }
   } else {
-    currentPlayerEl.textContent = `${playerName(currentPlayer)}の番 (誤答回数 ${playerName(BLACK)}:${totalMistakes(blackMistakes)}回 ${playerName(WHITE)}:${totalMistakes(whiteMistakes)}回)`
+    currentPlayerEl.textContent = `${playerName(currentPlayer)}の番`
     if (message !== '') {
       currentPlayerEl.textContent += ` ${message}`
     }
+  }
+}
+
+function renderPlayers(board: Cell[][]): void {
+  playersEl.replaceChildren()
+  for (const current of [BLACK, WHITE]) {
+    const playerEl = document.createElement('div')
+    playerEl.className = `player ${current}`
+    if (loser === null && !isGameOver(board) && currentPlayer === current) {
+      playerEl.classList.add('active')
+    }
+    playersEl.appendChild(playerEl)
+    const stoneEl = document.createElement('span')
+    stoneEl.className = `player-stone ${current}`
+    playerEl.appendChild(stoneEl)
+
+    const textEl = document.createElement('div')
+    playerEl.appendChild(textEl)
+
+    const nameEl = document.createElement('div')
+    nameEl.className = 'player-name'
+    nameEl.textContent = playerName(current)
+    textEl.appendChild(nameEl)
+
+    const infoEl = document.createElement('div')
+    infoEl.className = 'player-info'
+    infoEl.textContent = `石:${countStones(board, current)}個/誤答回数:${totalMistakes(mistakesOf(current))}回`
+    textEl.appendChild(infoEl)
   }
 }
 
@@ -99,7 +140,21 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       const cellEl = document.createElement('span')
       cellEl.className = 'cell'
       if (selected !== null && selected[0] === i && selected[1] === j) {
-        cellEl.className = 'cell selected'
+        cellEl.classList.add('selected')
+      }
+      if (
+        loser === null &&
+        selected === null &&
+        canPlace(board, i, j, currentPlayer)
+      ) {
+        cellEl.classList.add('placeable')
+      }
+      const count = mistakesOf(currentPlayer)[i][j]
+      if (count > 0 && board[i][j] === EMPTY) {
+        const mistakeMark = document.createElement('span')
+        mistakeMark.className = 'mistake-mark'
+        mistakeMark.textContent = '×'.repeat(count)
+        cellEl.appendChild(mistakeMark)
       }
       cellEl.addEventListener('click', () => {
         if (loser !== null) return
@@ -115,7 +170,11 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
         cellEl.appendChild(stoneEl)
       }
       const question = questionBoard[i][j]
-      if (canPlace(board, i, j, currentPlayer) && question !== null) {
+      if (
+        loser === null &&
+        canPlace(board, i, j, currentPlayer) &&
+        question !== null
+      ) {
         const previewEl = document.createElement('div')
         previewEl.className = 'preview'
         previewEl.textContent = previewText(question, 6)
@@ -133,13 +192,18 @@ function renderQuestion(board: Cell[][]): void {
   const [row, col] = pos
   const q = questionBoard[row][col]
   if (q === null) return
-  const questionTextEl = document.createElement('div')
+  const questionTextEl = document.createElement('p')
+  questionTextEl.className = 'question-text'
   questionTextEl.textContent = q.text
   questionEl.appendChild(questionTextEl)
+  const choicesEl = document.createElement('div')
+  choicesEl.className = 'choices'
+  questionEl.appendChild(choicesEl)
   for (let k = 0; k < q.choices.length; k++) {
     const questionButtonEl = document.createElement('button')
+    questionButtonEl.className = 'choice'
     questionButtonEl.textContent = q.choices[k]
-    questionEl.appendChild(questionButtonEl)
+    choicesEl.appendChild(questionButtonEl)
     questionButtonEl.addEventListener('click', () => {
       if (isCorrect(q, k)) {
         placeStone(board, row, col, currentPlayer)
@@ -164,6 +228,7 @@ function render(): void {
   renderBoard(gameBoard, boardEl)
   renderStatus(gameBoard)
   renderQuestion(gameBoard)
+  renderPlayers(gameBoard)
 }
 
 render()
