@@ -1,10 +1,10 @@
-export const BOARD_SIZE = 6
+const BOARD_SIZE = 6
 
 export type Cell = 'empty' | 'black' | 'white'
 export const EMPTY: Cell = 'empty'
 export const BLACK: Cell = 'black'
 export const WHITE: Cell = 'white'
-export const center = BOARD_SIZE / 2
+const center = BOARD_SIZE / 2
 
 const DIRECTIONS: [number, number][] = [
   [-1, 0],
@@ -17,7 +17,7 @@ const DIRECTIONS: [number, number][] = [
   [1, -1],
 ]
 
-export function createBoard(size: number): Cell[][] {
+function createBoard(size: number): Cell[][] {
   const board: Cell[][] = []
   for (let i = 0; i < size; i++) {
     const row: Cell[] = []
@@ -97,4 +97,30 @@ export function countStones(board: Cell[][], player: Cell): number {
     }
   }
   return count
+}
+
+export function createInitialBoard(): Cell[][] {
+  const board = createBoard(BOARD_SIZE)
+  board[center][center] = WHITE
+  board[center - 1][center] = BLACK
+  board[center][center - 1] = BLACK
+  board[center - 1][center - 1] = WHITE
+  return board
+}
+
+export function placeStone(
+  board: Cell[][],
+  row: number,
+  col: number,
+  player: Cell,
+): boolean {
+  const flips = getFlips(board, row, col, player)
+  if (flips.length === 0) {
+    return false
+  }
+  board[row][col] = player
+  for (const [r, c] of flips) {
+    board[r][c] = player
+  }
+  return true
 }

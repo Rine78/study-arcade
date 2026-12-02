@@ -1,28 +1,21 @@
 import './style.css'
 import {
   type Cell,
-  BOARD_SIZE,
   BLACK,
   WHITE,
   EMPTY,
-  center,
   opponent,
-  createBoard,
   hasValidMove,
-  getFlips,
+  placeStone,
   countStones,
+  createInitialBoard,
 } from './othello/rules'
 
 function playerName(player: Cell): string {
   return player === BLACK ? '先手(黒)' : '後手(白)'
 }
 
-const gameBoard: Cell[][] = createBoard(BOARD_SIZE)
-
-gameBoard[center][center] = WHITE
-gameBoard[center - 1][center] = BLACK
-gameBoard[center][center - 1] = BLACK
-gameBoard[center - 1][center - 1] = WHITE
+const gameBoard: Cell[][] = createInitialBoard()
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
@@ -66,13 +59,8 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       const cellEl = document.createElement('span')
       cellEl.className = 'cell'
       cellEl.addEventListener('click', () => {
-        const flips = getFlips(board, i, j, currentPlayer)
-        if (flips.length === 0) {
+        if (!placeStone(board, i, j, currentPlayer)) {
           return
-        }
-        board[i][j] = currentPlayer
-        for (const [r, c] of flips) {
-          board[r][c] = currentPlayer
         }
         currentPlayer = opponent(currentPlayer)
         message = ''
