@@ -8,6 +8,17 @@ const BLACK: Cell = 'black'
 const WHITE: Cell = 'white'
 const center = BOARD_SIZE / 2
 
+const DIRECTIONS: [number, number][] = [
+  [-1, 0],
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [1, 1],
+  [-1, -1],
+  [-1, 1],
+  [1, -1],
+]
+
 function createBoard(size: number): Cell[][] {
   const board: Cell[][] = []
   for (let i = 0; i < size; i++) {
@@ -51,6 +62,22 @@ function getFlipsInDirection(
   }
 }
 
+function getFlips(
+  board: Cell[][],
+  row: number,
+  col: number,
+  player: Cell,
+): [number, number][] {
+  if (board[row][col] !== EMPTY) {
+    return []
+  }
+  const flips: [number, number][] = []
+  for (const [dr, dc] of DIRECTIONS) {
+    flips.push(...getFlipsInDirection(board, row, col, dr, dc, player))
+  }
+  return flips
+}
+
 const gameBoard: Cell[][] = createBoard(BOARD_SIZE)
 
 gameBoard[center][center] = WHITE
@@ -85,10 +112,14 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       const cellEl = document.createElement('span')
       cellEl.className = 'cell'
       cellEl.addEventListener('click', () => {
-        if (board[i][j] !== EMPTY) {
+        const flips = getFlips(board, i, j, currentPlayer)
+        if (flips.length === 0) {
           return
         }
         board[i][j] = currentPlayer
+        for (const [r, c] of flips) {
+          board[r][c] = currentPlayer
+        }
         currentPlayer = opponent(currentPlayer)
         renderBoard(board, container)
       })
