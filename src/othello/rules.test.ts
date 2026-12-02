@@ -9,6 +9,7 @@ import {
   getFlips,
   hasValidMove,
   placeStone,
+  canPlace,
   EMPTY,
 } from './rules'
 
@@ -205,5 +206,20 @@ describe('hasValidMove', () => {
     ])
     expect(hasValidMove(board, BLACK)).toBe(false)
     expect(hasValidMove(board, WHITE)).toBe(false)
+  })
+})
+
+describe('canPlace', () => {
+  test('挟める空きマスには置ける', () => {
+    const board = createInitialBoard()
+    expect(canPlace(board, 2, 1, BLACK)).toBe(true)
+  })
+
+  test.each([
+    [0, 0], // 何も挟めない
+    [2, 2], // すでに石がある
+  ])('黒は (%i, %i) に置けない', (row, col) => {
+    const board = createInitialBoard()
+    expect(canPlace(board, row, col, BLACK)).toBe(false)
   })
 })

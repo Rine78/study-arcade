@@ -9,7 +9,10 @@ import {
   placeStone,
   countStones,
   createInitialBoard,
+  canPlace,
 } from './othello/rules'
+import { loadQuestions, previewText } from './quiz/question'
+import { assignQuestions } from './quiz/assign'
 
 function playerName(player: Cell): string {
   return player === BLACK ? '先手(黒)' : '後手(白)'
@@ -31,6 +34,9 @@ app.appendChild(currentPlayerEl)
 
 let currentPlayer: Cell = BLACK
 let message = ''
+
+const questions = await loadQuestions('sample')
+const questionBoard = assignQuestions(gameBoard, questions)
 
 function renderStatus(board: Cell[][]): void {
   if (!hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)) {
@@ -77,6 +83,13 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
         const stoneEl = document.createElement('div')
         stoneEl.className = `stone ${board[i][j]}`
         cellEl.appendChild(stoneEl)
+      }
+      const question = questionBoard[i][j]
+      if (canPlace(board, i, j, currentPlayer) && question !== null) {
+        const questionEl = document.createElement('div')
+        questionEl.className = 'preview'
+        questionEl.textContent = previewText(question, 6)
+        cellEl.appendChild(questionEl)
       }
       container.appendChild(cellEl)
     }

@@ -124,3 +124,12 @@ export function placeStone(
   }
   return true
 }
+
+export function canPlace(
+  board: Cell[][],
+  row: number,
+  col: number,
+  player: Cell,
+): boolean {
+  return getFlips(board, row, col, player).length !== 0
+}

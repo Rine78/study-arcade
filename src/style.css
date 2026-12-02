@@ -34,3 +34,8 @@
 .stone.white {
   background: white;
 }
+
+.preview {
+  font-size: 11px;
+  color: white;
+}
