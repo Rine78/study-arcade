@@ -11,7 +11,7 @@ import {
   createInitialBoard,
   canPlace,
 } from './othello/rules'
-import { loadQuestions, previewText } from './quiz/question'
+import { isCorrect, loadQuestions, previewText } from './quiz/question'
 import { assignQuestions } from './quiz/assign'
 
 function playerName(player: Cell): string {
@@ -32,11 +32,28 @@ app.appendChild(boardEl)
 const currentPlayerEl = document.createElement('h2')
 app.appendChild(currentPlayerEl)
 
+const questionEl = document.createElement('div')
+questionEl.className = 'question'
+app.appendChild(questionEl)
+
 let currentPlayer: Cell = BLACK
 let message = ''
+let selected: [number, number] | null = null
 
 const questions = await loadQuestions('sample')
 const questionBoard = assignQuestions(gameBoard, questions)
+
+function endTurn(board: Cell[][]): void {
+  currentPlayer = opponent(currentPlayer)
+  message = ''
+  if (
+    !hasValidMove(board, currentPlayer) &&
+    hasValidMove(board, opponent(currentPlayer))
+  ) {
+    message = `${playerName(currentPlayer)}:パス`
+    currentPlayer = opponent(currentPlayer)
+  }
+}
 
 function renderStatus(board: Cell[][]): void {
   if (!hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)) {
@@ -64,20 +81,15 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
     for (let j = 0; j < board[i].length; j++) {
       const cellEl = document.createElement('span')
       cellEl.className = 'cell'
+      if (selected !== null && selected[0] === i && selected[1] === j) {
+        cellEl.className = 'cell selected'
+      }
       cellEl.addEventListener('click', () => {
-        if (!placeStone(board, i, j, currentPlayer)) {
-          return
-        }
-        currentPlayer = opponent(currentPlayer)
+        if (selected !== null) return
+        if (!canPlace(board, i, j, currentPlayer)) return
+        selected = [i, j]
         message = ''
-        if (
-          !hasValidMove(board, currentPlayer) &&
-          hasValidMove(board, opponent(currentPlayer))
-        ) {
-          message = `${playerName(currentPlayer)}:パス`
-          currentPlayer = opponent(currentPlayer)
-        }
-        renderBoard(board, container)
+        render()
       })
       if (board[i][j] !== EMPTY) {
         const stoneEl = document.createElement('div')
@@ -86,15 +98,48 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       }
       const question = questionBoard[i][j]
       if (canPlace(board, i, j, currentPlayer) && question !== null) {
-        const questionEl = document.createElement('div')
-        questionEl.className = 'preview'
-        questionEl.textContent = previewText(question, 6)
-        cellEl.appendChild(questionEl)
+        const previewEl = document.createElement('div')
+        previewEl.className = 'preview'
+        previewEl.textContent = previewText(question, 6)
+        cellEl.appendChild(previewEl)
       }
       container.appendChild(cellEl)
     }
   }
-  renderStatus(board)
 }
 
-renderBoard(gameBoard, boardEl)
+function renderQuestion(board: Cell[][]): void {
+  questionEl.replaceChildren()
+  const pos = selected
+  if (pos === null) return
+  const q = questionBoard[pos[0]][pos[1]]
+  if (q === null) return
+  const questionTextEl = document.createElement('div')
+  questionTextEl.textContent = q.text
+  questionEl.appendChild(questionTextEl)
+  for (let k = 0; k < q.choices.length; k++) {
+    const questionButtonEl = document.createElement('button')
+    questionButtonEl.textContent = q.choices[k]
+    questionEl.appendChild(questionButtonEl)
+    questionButtonEl.addEventListener('click', () => {
+      if (isCorrect(q, k)) {
+        const [row, col] = pos
+        placeStone(board, row, col, currentPlayer)
+        selected = null
+        endTurn(board)
+      } else {
+        message = '不正解'
+        selected = null
+      }
+      render()
+    })
+  }
+}
+
+function render(): void {
+  renderBoard(gameBoard, boardEl)
+  renderStatus(gameBoard)
+  renderQuestion(gameBoard)
+}
+
+render()

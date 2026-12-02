@@ -39,3 +39,20 @@
   font-size: 11px;
   color: white;
 }
+
+.cell.selected {
+  outline: 3px solid yellow;
+  outline-offset: -3px;
+}
+
+.question {
+  margin-top: 16px;
+  max-width: 400px;
+}
+
+.question button {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+}
