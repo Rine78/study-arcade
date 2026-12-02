@@ -13,6 +13,12 @@ import {
 } from './othello/rules'
 import { isCorrect, loadQuestions, previewText } from './quiz/question'
 import { assignQuestions } from './quiz/assign'
+import {
+  addMistake,
+  createMistakeBoard,
+  MAX_MISTAKES,
+  totalMistakes,
+} from './quiz/mistakes'
 
 function playerName(player: Cell): string {
   return player === BLACK ? '先手(黒)' : '後手(白)'
@@ -40,8 +46,17 @@ let currentPlayer: Cell = BLACK
 let message = ''
 let selected: [number, number] | null = null
 
+const blackMistakes = createMistakeBoard(gameBoard)
+const whiteMistakes = createMistakeBoard(gameBoard)
+
 const questions = await loadQuestions('sample')
 const questionBoard = assignQuestions(gameBoard, questions)
+
+let loser: Cell | null = null
+
+function mistakesOf(player: Cell): number[][] {
+  return player === BLACK ? blackMistakes : whiteMistakes
+}
 
 function endTurn(board: Cell[][]): void {
   currentPlayer = opponent(currentPlayer)
@@ -56,7 +71,9 @@ function endTurn(board: Cell[][]): void {
 }
 
 function renderStatus(board: Cell[][]): void {
-  if (!hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)) {
+  if (loser !== null) {
+    currentPlayerEl.textContent = `${playerName(loser)}の負け(同じマスで${MAX_MISTAKES}回誤答)`
+  } else if (!hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)) {
     const bl = countStones(board, BLACK)
     const wh = countStones(board, WHITE)
     currentPlayerEl.textContent = `${playerName(BLACK)}/${bl}個 ${playerName(WHITE)}/${wh}個`
@@ -67,7 +84,7 @@ function renderStatus(board: Cell[][]): void {
       currentPlayerEl.textContent += ` ${winPlayer}の勝ち`
     }
   } else {
-    currentPlayerEl.textContent = `${playerName(currentPlayer)}の番`
+    currentPlayerEl.textContent = `${playerName(currentPlayer)}の番 (誤答回数 ${playerName(BLACK)}:${totalMistakes(blackMistakes)}回 ${playerName(WHITE)}:${totalMistakes(whiteMistakes)}回)`
     if (message !== '') {
       currentPlayerEl.textContent += ` ${message}`
     }
@@ -85,6 +102,7 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
         cellEl.className = 'cell selected'
       }
       cellEl.addEventListener('click', () => {
+        if (loser !== null) return
         if (selected !== null) return
         if (!canPlace(board, i, j, currentPlayer)) return
         selected = [i, j]
@@ -112,7 +130,8 @@ function renderQuestion(board: Cell[][]): void {
   questionEl.replaceChildren()
   const pos = selected
   if (pos === null) return
-  const q = questionBoard[pos[0]][pos[1]]
+  const [row, col] = pos
+  const q = questionBoard[row][col]
   if (q === null) return
   const questionTextEl = document.createElement('div')
   questionTextEl.textContent = q.text
@@ -123,12 +142,17 @@ function renderQuestion(board: Cell[][]): void {
     questionEl.appendChild(questionButtonEl)
     questionButtonEl.addEventListener('click', () => {
       if (isCorrect(q, k)) {
-        const [row, col] = pos
         placeStone(board, row, col, currentPlayer)
         selected = null
         endTurn(board)
       } else {
-        message = '不正解'
+        const mistakeBoard = mistakesOf(currentPlayer)
+        const count = addMistake(mistakeBoard, row, col)
+        if (count < MAX_MISTAKES) {
+          message = `誤答(このマスであと${MAX_MISTAKES - count}回誤答で負け)`
+        } else {
+          loser = currentPlayer
+        }
         selected = null
       }
       render()
