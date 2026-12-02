@@ -4,7 +4,6 @@ export type Cell = 'empty' | 'black' | 'white'
 export const EMPTY: Cell = 'empty'
 export const BLACK: Cell = 'black'
 export const WHITE: Cell = 'white'
-const center = BOARD_SIZE / 2
 
 const DIRECTIONS: [number, number][] = [
   [-1, 0],
@@ -29,8 +28,8 @@ function createBoard(size: number): Cell[][] {
   return board
 }
 
-function isInside(row: number, col: number): boolean {
-  return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE
+function isInside(board: Cell[][], row: number, col: number): boolean {
+  return row >= 0 && row < board.length && col >= 0 && col < board[0].length
 }
 
 export function opponent(player: Cell): Cell {
@@ -48,12 +47,12 @@ function getFlipsInDirection(
   const flips: [number, number][] = []
   let r = row + dr
   let c = col + dc
-  while (isInside(r, c) && board[r][c] === opponent(player)) {
+  while (isInside(board, r, c) && board[r][c] === opponent(player)) {
     flips.push([r, c])
     r += dr
     c += dc
   }
-  if (isInside(r, c) && board[r][c] === player) {
+  if (isInside(board, r, c) && board[r][c] === player) {
     return flips
   } else {
     return []
@@ -99,8 +98,9 @@ export function countStones(board: Cell[][], player: Cell): number {
   return count
 }
 
-export function createInitialBoard(): Cell[][] {
-  const board = createBoard(BOARD_SIZE)
+export function createInitialBoard(size: number = BOARD_SIZE): Cell[][] {
+  const board = createBoard(size)
+  const center = size / 2
   board[center][center] = WHITE
   board[center - 1][center] = BLACK
   board[center][center - 1] = BLACK
