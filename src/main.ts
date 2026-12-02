@@ -78,6 +78,33 @@ function getFlips(
   return flips
 }
 
+function hasValidMove(board: Cell[][], player: Cell): boolean {
+  for (let i = 0; i < board.length; i++) {
+    for (let j = 0; j < board[i].length; j++) {
+      if (getFlips(board, i, j, player).length > 0) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function countStones(board: Cell[][], player: Cell): number {
+  let count = 0
+  for (const r of board) {
+    for (const c of r) {
+      if (c === player) {
+        count++
+      }
+    }
+  }
+  return count
+}
+
+function playerName(player: Cell): string {
+  return player === BLACK ? '先手(黒)' : '後手(白)'
+}
+
 const gameBoard: Cell[][] = createBoard(BOARD_SIZE)
 
 gameBoard[center][center] = WHITE
@@ -98,10 +125,25 @@ const currentPlayerEl = document.createElement('h2')
 app.appendChild(currentPlayerEl)
 
 let currentPlayer: Cell = BLACK
+let message = ''
 
-function renderStatus(): void {
-  currentPlayerEl.textContent =
-    currentPlayer === BLACK ? '先手の番' : '後手の番'
+function renderStatus(board: Cell[][]): void {
+  if (!hasValidMove(board, BLACK) && !hasValidMove(board, WHITE)) {
+    const bl = countStones(board, BLACK)
+    const wh = countStones(board, WHITE)
+    currentPlayerEl.textContent = `${playerName(BLACK)}/${bl}個 ${playerName(WHITE)}/${wh}個`
+    if (bl === wh) {
+      currentPlayerEl.textContent += ' 引き分け'
+    } else {
+      const winPlayer = bl > wh ? playerName(BLACK) : playerName(WHITE)
+      currentPlayerEl.textContent += ` ${winPlayer}の勝ち`
+    }
+  } else {
+    currentPlayerEl.textContent = `${playerName(currentPlayer)}の番`
+    if (message !== '') {
+      currentPlayerEl.textContent += ` ${message}`
+    }
+  }
 }
 
 function renderBoard(board: Cell[][], container: HTMLElement): void {
@@ -121,6 +163,14 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
           board[r][c] = currentPlayer
         }
         currentPlayer = opponent(currentPlayer)
+        message = ''
+        if (
+          !hasValidMove(board, currentPlayer) &&
+          hasValidMove(board, opponent(currentPlayer))
+        ) {
+          message = `${playerName(currentPlayer)}:パス`
+          currentPlayer = opponent(currentPlayer)
+        }
         renderBoard(board, container)
       })
       if (board[i][j] !== EMPTY) {
@@ -131,7 +181,7 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       container.appendChild(cellEl)
     }
   }
-  renderStatus()
+  renderStatus(board)
 }
 
 renderBoard(gameBoard, boardEl)
