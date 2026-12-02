@@ -20,28 +20,35 @@ function createBoard(size: number): Cell[][] {
   return board
 }
 
-function cellToText(cell: Cell): string {
-  if (cell === EMPTY) {
-    return '・'
-  } else if (cell === BLACK) {
-    return '●'
-  } else {
-    return '○'
-  }
-}
-
-function printBoard(board: Cell[][]): void {
-  for (const row of board) {
-    let line = ''
-    for (const cell of row) {
-      line += cellToText(cell)
-    }
-    console.log(line)
-  }
-}
-
 function isInside(row: number, col: number): boolean {
   return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE
+}
+
+function opponent(player: Cell): Cell {
+  return player === BLACK ? WHITE : BLACK
+}
+
+function getFlipsInDirection(
+  board: Cell[][],
+  row: number,
+  col: number,
+  dr: number,
+  dc: number,
+  player: Cell,
+): [number, number][] {
+  const flips: [number, number][] = []
+  let r = row + dr
+  let c = col + dc
+  while (isInside(r, c) && board[r][c] === opponent(player)) {
+    flips.push([r, c])
+    r += dr
+    c += dc
+  }
+  if (isInside(r, c) && board[r][c] === player) {
+    return flips
+  } else {
+    return []
+  }
 }
 
 const gameBoard: Cell[][] = createBoard(BOARD_SIZE)
@@ -50,12 +57,6 @@ gameBoard[center][center] = WHITE
 gameBoard[center - 1][center] = BLACK
 gameBoard[center][center - 1] = BLACK
 gameBoard[center - 1][center - 1] = WHITE
-
-printBoard(gameBoard)
-
-console.log(isInside(0, 0))
-console.log(isInside(-1, 3))
-console.log(isInside(2, 6))
 
 const app = document.querySelector<HTMLDivElement>('#app')!
 app.innerHTML = `
@@ -88,7 +89,7 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
           return
         }
         board[i][j] = currentPlayer
-        currentPlayer = currentPlayer === BLACK ? WHITE : BLACK
+        currentPlayer = opponent(currentPlayer)
         renderBoard(board, container)
       })
       if (board[i][j] !== EMPTY) {
