@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Question, loadQuestions, previewText } from '../quiz/question'
-import { isValidGenreId, parseQuestions } from '../quiz/validate'
+import { type Question, previewText } from '../quiz/question'
+import { parseQuestions } from '../quiz/validate'
 import type { Genre } from '../quiz/genres'
 import { loadDraft, saveDraft } from '../quiz/draft'
-import { devSaveGenre } from '../quiz/devSave'
 import { QuestionForm, newQuestionId } from '../components/QuestionForm'
+import { DevGenrePanel } from '../components/DevGenrePanel'
 
 type EditorScreenProps = {
   genres: Genre[]
   onBack: () => void // 「メニューに戻る」
   onPlay: () => void // 「この問題で遊ぶ」
+  onGenresChanged: () => void // 開発用の欄でジャンル一覧を変えたとき
 }
 
 // 読み込んだ問題の id が、今の一覧と重なっていたら付け直す
@@ -23,7 +24,12 @@ function withUniqueIds(existing: Question[], incoming: Question[]): Question[] {
 }
 
 // 問題エディタの画面
-export function EditorScreen({ genres, onBack, onPlay }: EditorScreenProps) {
+export function EditorScreen({
+  genres,
+  onBack,
+  onPlay,
+  onGenresChanged,
+}: EditorScreenProps) {
   // 作業中の問題の一覧(最初はブラウザに保存してあるもの)
   const [questions, setQuestions] = useState<Question[]>(() => loadDraft())
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
@@ -210,126 +216,9 @@ export function EditorScreen({ genres, onBack, onPlay }: EditorScreenProps) {
             setQuestions(loaded)
             resetForm()
           }}
+          onGenresChanged={onGenresChanged}
         />
       )}
     </div>
-  )
-}
-
-// ---------- 開発者用:ジャンルを開く・保存する ----------
-
-type DevGenrePanelProps = {
-  genres: Genre[]
-  questions: Question[]
-  onOpen: (questions: Question[]) => void
-}
-
-function DevGenrePanel({ genres, questions, onOpen }: DevGenrePanelProps) {
-  // 問題ファイルがあるジャンルだけ(組み込みの計算問題は除く)
-  const fileGenres = genres.filter((g) => g.file !== null)
-  const [openId, setOpenId] = useState(fileGenres[0]?.id ?? '')
-  const [id, setId] = useState('')
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
-
-  // 既存のジャンルの問題を、エディタの一覧に読み込む
-  async function openGenre() {
-    setStatus('')
-    setError('')
-    const genre = fileGenres.find((g) => g.id === openId)
-    if (genre === undefined || genre.file === null) return
-    if (
-      questions.length > 0 &&
-      !confirm(`今の一覧(${questions.length}問)を「${genre.name}」の問題で置き換えますか？`)
-    ) {
-      return
-    }
-    try {
-      const { questions: loaded, errors } = parseQuestions(await loadQuestions(genre.file))
-      if (errors.length > 0) {
-        setError(`問題ファイルに誤りがあります: ${errors.slice(0, 5).join(' / ')}`)
-        return
-      }
-      onOpen(loaded)
-      // 保存するときに同じジャンルへ上書きできるよう、入力欄にも入れておく
-      setId(genre.id)
-      setName(genre.name)
-      setDescription(genre.description)
-      setStatus(`「${genre.name}」の問題(${loaded.length}問)を読み込みました`)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  // 今の一覧を、公開用のジャンルとして public/questions/ に保存する
-  async function saveGenre() {
-    setStatus('')
-    setError('')
-    if (!isValidGenreId(id)) {
-      setError('id は半角の小文字英数字と - で入力してください(genres / arithmetic / editor / file は使えません)')
-      return
-    }
-    if (name.trim() === '') {
-      setError('名前を入力してください')
-      return
-    }
-    if (questions.length === 0) {
-      setError('問題が1問もありません')
-      return
-    }
-    try {
-      await devSaveGenre({ id, name, description, file: id }, questions)
-      setStatus(
-        `public/questions/${id}.json に保存し、ジャンル一覧(genres.json)に登録しました。コミットして push すると公開版にも出ます`,
-      )
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  return (
-    <section className="editor-card dev-panel">
-      <h2>開発用:公開するジャンルの管理</h2>
-      <p className="form-hint">この欄は npm run dev のときだけ表示されます。</p>
-
-      <div className="form-field">
-        <span className="form-label">既存のジャンルを開いて編集する</span>
-        <div className="choice-row">
-          <select value={openId} onChange={(e) => setOpenId(e.target.value)}>
-            {fileGenres.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}({g.id})
-              </option>
-            ))}
-          </select>
-          <button className="secondary-button" onClick={openGenre} disabled={fileGenres.length === 0}>
-            開く
-          </button>
-        </div>
-      </div>
-
-      <label className="form-field">
-        <span className="form-label">id(ファイル名になる。例:ap、math-basic)</span>
-        <input type="text" value={id} onChange={(e) => setId(e.target.value)} />
-      </label>
-      <label className="form-field">
-        <span className="form-label">名前(メニューに表示)</span>
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="form-field">
-        <span className="form-label">説明(メニューに表示)</span>
-        <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} />
-      </label>
-
-      <div className="menu-buttons">
-        <button className="primary-button" onClick={saveGenre}>
-          ジャンルとして保存
-        </button>
-      </div>
-      {status !== '' && <p className="editor-notice">{status}</p>}
-      {error !== '' && <p className="menu-error">{error}</p>}
-    </section>
   )
 }

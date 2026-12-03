@@ -3,6 +3,7 @@ import {
   isValidGenreId,
   parseGenreList,
   parseQuestions,
+  validateGenreUpdates,
   validateQuestion,
 } from './validate'
 
@@ -117,5 +118,49 @@ describe('parseGenreList', () => {
     const { genres, errors } = parseGenreList([{ id: 'ap' }])
     expect(genres).toEqual([])
     expect(errors).toHaveLength(1)
+  })
+})
+
+describe('validateGenreUpdates', () => {
+  const current = [
+    { id: 'a', name: 'A', description: '', file: 'a' },
+    { id: 'b', name: 'B', description: '', file: 'b' },
+  ]
+  const row = (oldId: string, id = oldId, name = oldId.toUpperCase()) => ({
+    oldId,
+    id,
+    name,
+    description: '',
+  })
+
+  test('並び替え・名前の変更・id の変更は正しい', () => {
+    expect(validateGenreUpdates(current, [row('b', 'b2', '新しい名前'), row('a')])).toEqual([])
+  })
+
+  test('id の入れ替えも正しい', () => {
+    expect(validateGenreUpdates(current, [row('a', 'b'), row('b', 'a')])).toEqual([])
+  })
+
+  test('ジャンルが足りない・増えているときはエラー', () => {
+    expect(validateGenreUpdates(current, [row('a')])).toHaveLength(1)
+    expect(validateGenreUpdates(current, [row('a'), row('b'), row('c')])).toHaveLength(1)
+  })
+
+  test('id が使えない形ならエラー', () => {
+    expect(validateGenreUpdates(current, [row('a', 'A B'), row('b')])).toEqual([
+      '1番目: id は半角の小文字英数字と - にしてください',
+    ])
+  })
+
+  test('名前が空ならエラー', () => {
+    expect(validateGenreUpdates(current, [row('a'), row('b', 'b', ' ')])).toEqual([
+      '2番目: 名前が空です',
+    ])
+  })
+
+  test('id が重なればエラー', () => {
+    expect(validateGenreUpdates(current, [row('a'), row('b', 'a')])).toEqual([
+      'id が重なっています: a',
+    ])
   })
 })

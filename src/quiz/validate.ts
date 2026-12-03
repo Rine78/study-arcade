@@ -121,6 +121,42 @@ export function isValidGenreId(id: string): boolean {
   return /^[a-z0-9-]+$/.test(id) && !RESERVED_GENRE_IDS.includes(id)
 }
 
+// ジャンル一覧の編集内容(開発用)。oldId は編集前の id
+export type GenreUpdate = {
+  oldId: string
+  id: string
+  name: string
+  description: string
+}
+
+// ジャンル一覧の編集内容を確かめる(並び順は updates の順)
+// current は今の genres.json の中身。追加・削除はせず、同じジャンルが全部そろっている必要がある
+export function validateGenreUpdates(
+  current: GenreEntry[],
+  updates: GenreUpdate[],
+): string[] {
+  const currentIds = current.map((g) => g.id).sort()
+  const oldIds = updates.map((u) => u.oldId).sort()
+  if (JSON.stringify(currentIds) !== JSON.stringify(oldIds)) {
+    return ['ジャンル一覧が変わっています。問題エディタを開き直してください']
+  }
+  const errors: string[] = []
+  updates.forEach((u, i) => {
+    if (!isValidGenreId(u.id)) {
+      errors.push(`${i + 1}番目: id は半角の小文字英数字と - にしてください`)
+    }
+    if (u.name.trim() === '') {
+      errors.push(`${i + 1}番目: 名前が空です`)
+    }
+  })
+  const ids = updates.map((u) => u.id)
+  const duplicated = ids.filter((id, i) => ids.indexOf(id) !== i)
+  if (duplicated.length > 0) {
+    errors.push(`id が重なっています: ${[...new Set(duplicated)].join(', ')}`)
+  }
+  return errors
+}
+
 // genres.json の中身を確かめる
 export function parseGenreList(data: unknown): {
   genres: GenreEntry[]

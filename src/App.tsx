@@ -62,6 +62,13 @@ function App() {
     }
   }, [showingMenu])
 
+  // ジャンルの一覧を読み直す(問題エディタの開発用の欄で書き換えたとき)
+  function reloadGenres() {
+    loadGenres()
+      .then(setGenres)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  }
+
   // 選ばれたジャンルの問題を用意する
   async function prepareQuestions(genreId: string): Promise<Question[]> {
     if (genreId === EDITOR_GENRE_ID) {
@@ -77,7 +84,9 @@ function App() {
     if (genre === undefined) throw new Error('ジャンルが見つかりません')
     // file が null のジャンルは計算問題だけ(問題が0個なら、全部計算問題で埋まる)
     if (genre.file === null) return []
-    const { questions, errors } = parseQuestions(await loadQuestions(genre.file))
+    const { questions, errors } = parseQuestions(
+      await loadQuestions(genre.file),
+    )
     if (errors.length > 0) {
       throw new Error(`問題ファイルに誤りがあります: ${errors.join(' / ')}`)
     }
@@ -103,9 +112,13 @@ function App() {
   async function handleLoadFile(file: File) {
     setError('')
     try {
-      const { questions, errors } = parseQuestions(JSON.parse(await file.text()))
+      const { questions, errors } = parseQuestions(
+        JSON.parse(await file.text()),
+      )
       if (errors.length > 0) {
-        setError(`${file.name} に誤りがあります: ${errors.slice(0, 5).join(' / ')}`)
+        setError(
+          `${file.name} に誤りがあります: ${errors.slice(0, 5).join(' / ')}`,
+        )
         return
       }
       if (questions.length === 0) {
@@ -146,13 +159,14 @@ function App() {
           setLastSettings({ ...lastSettings, genreId: EDITOR_GENRE_ID })
           setScreen('menu')
         }}
+        onGenresChanged={reloadGenres}
       />
     )
   }
 
   return (
     <>
-      <h1>Study Arcade</h1>
+      <h1>問題オセロ</h1>
       <MenuScreen
         // 設定が変わったらメニューを作り直し、選択を反映する
         key={`${lastSettings.mode}-${lastSettings.genreId}`}

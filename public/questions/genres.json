@@ -1,8 +1,8 @@
 [
   {
-    "id": "sample",
-    "name": "サンプル",
-    "description": "IT の問題と計算問題(問題が足りない分は計算問題になります)",
-    "file": "sample"
+    "id": "fe",
+    "name": "FE",
+    "description": "基本情報技術者試験(FE)関連の問題",
+    "file": "fe"
   }
 ]

@@ -609,3 +609,53 @@ h1 {
     font-size: 13px;
   }
 }
+
+/* 開発用の欄の小見出し */
+.dev-panel h3 {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
+/* ジャンル一覧の編集 */
+.genre-list-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.genre-rows {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 1つのジャンル。入力欄の右に ↑↓ ボタンを置く */
+.genre-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.genre-row-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.genre-row-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.genre-row-buttons .secondary-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
