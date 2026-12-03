@@ -62,6 +62,18 @@ export function validateQuestion(value: unknown): string[] {
     errors.push('解説は文字にしてください')
   }
 
+  if (value.source !== undefined && typeof value.source !== 'string') {
+    errors.push('出典は文字にしてください')
+  }
+
+  if (value.modified !== undefined && typeof value.modified !== 'boolean') {
+    errors.push('modified(改変したか)は true か false にしてください')
+  }
+
+  if (value.modification !== undefined && typeof value.modification !== 'string') {
+    errors.push('改変の内容は文字にしてください')
+  }
+
   if (value.id !== undefined && typeof value.id !== 'string') {
     errors.push('id は文字にしてください')
   }
@@ -98,6 +110,13 @@ export function parseQuestions(data: unknown): {
     if (typeof q.explanation === 'string' && q.explanation.trim() !== '') {
       question.explanation = q.explanation.trim()
     }
+    if (typeof q.source === 'string' && q.source.trim() !== '') {
+      question.source = q.source.trim()
+    }
+    // 改変の内容があれば、改変ありにそろえる
+    const modification = typeof q.modification === 'string' ? q.modification.trim() : ''
+    if (modification !== '') question.modification = modification
+    if (q.modified === true || modification !== '') question.modified = true
     questions.push(question)
   })
   return { questions, errors }

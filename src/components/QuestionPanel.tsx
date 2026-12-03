@@ -1,4 +1,4 @@
-import { type Question, isCorrect } from '../quiz/question'
+import { type Question, isCorrect, sourceLabel } from '../quiz/question'
 
 type QuestionPanelProps = {
   question: Question
@@ -16,6 +16,7 @@ export function QuestionPanel({
   pickedIndex,
   onAnswer,
 }: QuestionPanelProps) {
+  const source = sourceLabel(question)
   return (
     <div className="question">
       {label !== undefined && <p className="question-label">{label}</p>}
@@ -40,6 +41,8 @@ export function QuestionPanel({
           )
         })}
       </div>
+      {/* 出典がある問題(過去問など)は、選択肢の下に出典を表示する */}
+      {source !== null && <p className="question-source">{source}</p>}
     </div>
   )
 }

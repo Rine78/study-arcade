@@ -164,3 +164,37 @@ describe('validateGenreUpdates', () => {
     ])
   })
 })
+
+describe('出典(source)', () => {
+  test('出典は前後の空白を取り除いて残す', () => {
+    const { questions } = parseQuestions([{ ...good, source: ' 令和6年度 春期 AP 午前 問1 ' }])
+    expect(questions[0].source).toBe('令和6年度 春期 AP 午前 問1')
+  })
+
+  test('出典が文字でなければエラー', () => {
+    expect(validateQuestion({ ...good, source: 1 })).toContain('出典は文字にしてください')
+  })
+})
+
+describe('改変(modified / modification)', () => {
+  test('modified: true だけでも読み込める', () => {
+    const { questions } = parseQuestions([{ ...good, modified: true }])
+    expect(questions[0].modified).toBe(true)
+    expect(questions[0].modification).toBeUndefined()
+  })
+
+  test('内容だけ書いた場合も、改変ありになる', () => {
+    const { questions } = parseQuestions([{ ...good, modification: ' 問題文を一部省略 ' }])
+    expect(questions[0].modified).toBe(true)
+    expect(questions[0].modification).toBe('問題文を一部省略')
+  })
+
+  test('modified が true / false でなければエラー', () => {
+    expect(validateQuestion({ ...good, modified: 'yes' }).length).toBeGreaterThan(0)
+  })
+
+  test('ゲームが付ける印(choicesShuffled)は、ファイルから読み込まない', () => {
+    const { questions } = parseQuestions([{ ...good, choicesShuffled: true }])
+    expect(questions[0].choicesShuffled).toBeUndefined()
+  })
+})

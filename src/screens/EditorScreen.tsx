@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Question, previewText } from '../quiz/question'
+import { type Question, previewText, sourceLabel } from '../quiz/question'
 import { parseQuestions } from '../quiz/validate'
 import type { Genre } from '../quiz/genres'
 import { loadDraft, saveDraft } from '../quiz/draft'
@@ -150,6 +150,10 @@ export function EditorScreen({
                 <div className="question-item-text">
                   <span>{previewText(q, 30)}</span>
                   <span className="question-item-answer">正解:{q.choices[q.answerIndex]}</span>
+                  {/* 出典は開発用(公開版の一覧には出さない) */}
+                  {import.meta.env.DEV && sourceLabel(q) !== null && (
+                    <span className="question-item-answer">{sourceLabel(q)}</span>
+                  )}
                 </div>
                 <div className="question-item-buttons">
                   <button className="secondary-button" onClick={() => startEdit(i)}>

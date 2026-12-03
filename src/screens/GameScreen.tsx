@@ -11,7 +11,7 @@ import {
   canPlace,
   isGameOver,
 } from '../othello/rules'
-import { type Question, isCorrect } from '../quiz/question'
+import { type Question, isCorrect, shuffleChoices } from '../quiz/question'
 import { assignQuestions } from '../quiz/assign'
 import {
   addMistake,
@@ -111,8 +111,12 @@ export function GameScreen({
 
   // ゲームの状態(初期値を () => ... で渡すと、最初の1回だけ作られる)
   const [board, setBoard] = useState(() => createInitialBoard())
+  // 問題の割り当てと選択肢の入れ替えは、ゲーム開始時に1回だけ行う
+  // (state なので、ゲームの途中で並びが変わることはない)
   const [questionBoard] = useState(() =>
-    assignQuestions(createInitialBoard(), questions),
+    assignQuestions(createInitialBoard(), questions).map((row) =>
+      row.map((q) => (q === null ? null : shuffleChoices(q))),
+    ),
   )
   const [currentPlayer, setCurrentPlayer] = useState<Cell>(BLACK)
   const [selected, setSelected] = useState<[number, number] | null>(null)

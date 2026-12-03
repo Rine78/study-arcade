@@ -2,7 +2,9 @@ import { type FormEvent, useState } from 'react'
 import {
   type Question,
   DEFAULT_PREVIEW_LENGTH,
+  SHUFFLED_NOTE,
   previewText,
+  sourceLabel,
 } from '../quiz/question'
 import { CHOICE_COUNT, validateQuestion } from '../quiz/validate'
 
@@ -30,6 +32,12 @@ export function QuestionForm({ editing, onSubmit, onCancel }: QuestionFormProps)
     editing?.previewLength?.toString() ?? '',
   )
   const [explanation, setExplanation] = useState(editing?.explanation ?? '')
+  // 出典と改変(開発用の欄。公開版では入力欄を出さないが、編集する問題の値はそのまま引き継ぐ)
+  const [source, setSource] = useState(editing?.source ?? '')
+  const [modified, setModified] = useState(
+    editing?.modified === true || (editing?.modification ?? '') !== '',
+  )
+  const [modification, setModification] = useState(editing?.modification ?? '')
   const [errors, setErrors] = useState<string[]>([])
 
   // 入力欄の中身から、問題を組み立てる
@@ -43,6 +51,12 @@ export function QuestionForm({ editing, onSubmit, onCancel }: QuestionFormProps)
     // 空欄なら項目を付けない(既定の文字数になる)。数でなければ確認でエラーになる
     if (previewLength.trim() !== '') question.previewLength = Number(previewLength)
     if (explanation.trim() !== '') question.explanation = explanation.trim()
+    if (source.trim() !== '') question.source = source.trim()
+    // 改変の内容は省略できる。チェックを外したら内容も保存しない
+    if (modified) {
+      question.modified = true
+      if (modification.trim() !== '') question.modification = modification.trim()
+    }
     return question
   }
 
@@ -128,6 +142,47 @@ export function QuestionForm({ editing, onSubmit, onCancel }: QuestionFormProps)
           onChange={(e) => setExplanation(e.target.value)}
         />
       </label>
+
+      {/* 出典と改変は開発用(npm run dev のときだけ表示する。公開版では消える) */}
+      {import.meta.env.DEV && (
+        <div className="dev-fields">
+          <span className="form-label">開発用:出典</span>
+          <label className="form-field">
+            <span className="form-label">出典(任意。過去問などを使うときに書く)</span>
+            <input
+              type="text"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="例:令和6年度 春期 応用情報技術者試験 午前 問1"
+            />
+          </label>
+          <label className="choice-radio">
+            <input
+              type="checkbox"
+              checked={modified}
+              onChange={(e) => setModified(e.target.checked)}
+            />
+            元の問題を改変している
+          </label>
+          <label className="form-field">
+            <span className="form-label">改変した内容(省略できる)</span>
+            <input
+              type="text"
+              value={modification}
+              disabled={!modified}
+              onChange={(e) => setModification(e.target.value)}
+              placeholder="例:問題文を一部省略"
+            />
+          </label>
+          <span className="form-hint">
+            {sourceLabel(buildQuestion()) ??
+              '出典が空のときは、出典も改変の表記も表示されません'}
+          </span>
+          <span className="form-hint">
+            ゲームでは選択肢の順番が入れ替わるため、「{SHUFFLED_NOTE}」が自動で付きます
+          </span>
+        </div>
+      )}
 
       {errors.length > 0 && (
         <ul className="form-errors">

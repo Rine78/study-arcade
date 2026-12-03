@@ -42,5 +42,41 @@
       "BOM"
     ],
     "answerIndex": 0
+  },
+  {
+    "id": "custom-mx7mvba4-wym58",
+    "text": "小さな数を表す接頭語である「μ(マイクロ)」は10の何乗を表すでしょう？",
+    "choices": [
+      "-3",
+      "0",
+      "-6",
+      "-9"
+    ],
+    "answerIndex": 2,
+    "previewLength": 3
+  },
+  {
+    "id": "custom-mx7my6n1-2lnkd",
+    "text": "大きな数を表す接頭語である「T(テラ)」は10の何乗を表すでしょう？",
+    "choices": [
+      "10",
+      "12",
+      "8",
+      "6"
+    ],
+    "answerIndex": 1,
+    "previewLength": 3
+  },
+  {
+    "id": "custom-mx7n4wl2-aimvq",
+    "text": "次のうち、文字コードのASCIIコードに含まれない文字はどれ？",
+    "choices": [
+      "~",
+      "A",
+      "?",
+      "「"
+    ],
+    "answerIndex": 3,
+    "previewLength": 6
   }
 ]
