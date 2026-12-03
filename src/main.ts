@@ -84,6 +84,30 @@ function endTurn(board: Cell[][]): void {
   }
 }
 
+function answerQuestion(
+  board: Cell[][],
+  row: number,
+  col: number,
+  choiceIndex: number,
+): void {
+  const q = questionBoard[row][col]
+  if (q === null) return
+  if (isCorrect(q, choiceIndex)) {
+    placeStone(board, row, col, currentPlayer)
+    endTurn(board)
+  } else {
+    const mistakeBoard = mistakesOf(currentPlayer)
+    const count = addMistake(mistakeBoard, row, col)
+    if (count < MAX_MISTAKES) {
+      message = `誤答(このマスであと${MAX_MISTAKES - count}回誤答で負け)`
+    } else {
+      loser = currentPlayer
+    }
+  }
+  selected = null
+  render()
+}
+
 function renderStatus(board: Cell[][]): void {
   if (loser !== null) {
     currentPlayerEl.textContent = `${playerName(loser)}の負け(同じマスで${MAX_MISTAKES}回誤答)`
@@ -205,21 +229,7 @@ function renderQuestion(board: Cell[][]): void {
     questionButtonEl.textContent = q.choices[k]
     choicesEl.appendChild(questionButtonEl)
     questionButtonEl.addEventListener('click', () => {
-      if (isCorrect(q, k)) {
-        placeStone(board, row, col, currentPlayer)
-        selected = null
-        endTurn(board)
-      } else {
-        const mistakeBoard = mistakesOf(currentPlayer)
-        const count = addMistake(mistakeBoard, row, col)
-        if (count < MAX_MISTAKES) {
-          message = `誤答(このマスであと${MAX_MISTAKES - count}回誤答で負け)`
-        } else {
-          loser = currentPlayer
-        }
-        selected = null
-      }
-      render()
+      answerQuestion(board, row, col, k)
     })
   }
 }
