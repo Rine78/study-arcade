@@ -183,6 +183,23 @@ h1 {
   font-weight: bold;
 }
 
+/* 「もう一度遊ぶ」ボタン。
+   display を指定すると hidden 属性が効かなくなるので、ここでは指定しない */
+.restart {
+  align-self: flex-start;
+  padding: 10px 20px;
+  font-size: 15px;
+  font-weight: bold;
+  color: #ffffff;
+  background: var(--color-accent);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.restart:hover {
+  opacity: 0.85;
+}
+
 /* 問題のカード。中身が空のとき(マスを選んでいないとき)は表示しない */
 .question {
   padding: 16px;

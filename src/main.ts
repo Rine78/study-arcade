@@ -59,6 +59,15 @@ const currentPlayerEl = document.createElement('p')
 currentPlayerEl.className = 'status'
 sideEl.appendChild(currentPlayerEl)
 
+// ゲームが終わったときだけ表示する「もう一度遊ぶ」ボタン
+const restartButtonEl = document.createElement('button')
+restartButtonEl.className = 'restart'
+restartButtonEl.textContent = 'もう一度遊ぶ'
+restartButtonEl.addEventListener('click', () => {
+  resetGame()
+})
+sideEl.appendChild(restartButtonEl)
+
 const questionEl = document.createElement('div')
 questionEl.className = 'question'
 sideEl.appendChild(questionEl)
@@ -87,6 +96,27 @@ type LastAnswer = {
   choiceIndex: number
 }
 let lastAnswer: LastAnswer | null = null
+
+function resetGame(): void {
+  currentPlayer = BLACK
+  message = ''
+  selected = null
+  loser = null
+  lastAnswer = null
+  const newGameBoard = createInitialBoard()
+  const newBlackMistakes = createMistakeBoard(newGameBoard)
+  const newWhiteMistakes = createMistakeBoard(newGameBoard)
+  const newQuestionBoard = assignQuestions(newGameBoard, questions)
+  for (let i = 0; i < newGameBoard.length; i++) {
+    for (let j = 0; j < newGameBoard[i].length; j++) {
+      gameBoard[i][j] = newGameBoard[i][j]
+      blackMistakes[i][j] = newBlackMistakes[i][j]
+      whiteMistakes[i][j] = newWhiteMistakes[i][j]
+      questionBoard[i][j] = newQuestionBoard[i][j]
+    }
+  }
+  render()
+}
 
 // CPU の番かどうか(CPU の番の間は、人の操作を受け付けない)
 function isCpuTurn(): boolean {
@@ -294,7 +324,9 @@ function renderQuestion(board: Cell[][]): void {
     // 結果の表示なので、どのボタンも押せない
     buttons[k].disabled = true
     if (k === last.choiceIndex) {
-      buttons[k].classList.add(isCorrect(last.question, k) ? 'correct' : 'wrong')
+      buttons[k].classList.add(
+        isCorrect(last.question, k) ? 'correct' : 'wrong',
+      )
     }
   }
 }
@@ -319,11 +351,17 @@ function renderQuestionBody(q: Question): HTMLButtonElement[] {
   return buttons
 }
 
+// ゲームが終わっている(誰かが負けた、またはどちらも置けない)ときだけボタンを表示する
+function renderRestart(board: Cell[][]): void {
+  restartButtonEl.hidden = loser === null && !isGameOver(board)
+}
+
 function render(): void {
   renderBoard(gameBoard, boardEl)
   renderStatus(gameBoard)
   renderQuestion(gameBoard)
   renderPlayers(gameBoard)
+  renderRestart(gameBoard)
 }
 
 render()
