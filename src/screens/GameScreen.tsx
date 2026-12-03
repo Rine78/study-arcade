@@ -219,70 +219,74 @@ export function GameScreen({
     selected === null ? null : questionBoard[selected[0]][selected[1]]
 
   return (
-    <div className="game">
-      <Board
-        board={board}
-        mistakes={mistakes}
-        currentPlayer={currentPlayer}
-        selected={selected}
-        inspected={inspected}
-        playing={loser === null}
-        interactive={!isCpuTurn}
-        onCellClick={handleCellClick}
-      />
-      <div className="side">
-        <Players
-          board={board}
-          blackMistakes={blackMistakes}
-          whiteMistakes={whiteMistakes}
-          activePlayer={gameOver ? null : currentPlayer}
-          name={name}
-        />
-        <p className="status">
-          {statusText(board, currentPlayer, message, loser, isCpuTurn, mode)}
-        </p>
-        {gameOver && (
-          <button className="primary-button" onClick={onRestart}>
-            もう一度遊ぶ
-          </button>
-        )}
-
-        {/* 表示の優先順位:解答中の問題 > マスの情報 > 直前の解答結果 */}
-        {selectedQuestion !== null && (
-          <QuestionPanel
-            question={selectedQuestion}
-            disabled={isCpuTurn}
-            onAnswer={answer}
-          />
-        )}
-        {selectedQuestion === null && inspected !== null && (
-          <CellInfo
-            row={inspected[0]}
-            col={inspected[1]}
-            question={questionBoard[inspected[0]][inspected[1]]}
-            placeable={
-              loser === null &&
-              canPlace(board, inspected[0], inspected[1], currentPlayer)
-            }
-            blackMistakes={blackMistakes[inspected[0]][inspected[1]]}
-            whiteMistakes={whiteMistakes[inspected[0]][inspected[1]]}
-            name={name}
-            onAnswer={() => selectCell(inspected[0], inspected[1])}
-          />
-        )}
-        {selectedQuestion === null && inspected === null && lastAnswer !== null && (
-          <QuestionPanel
-            label={`${name(lastAnswer.player)}の解答`}
-            question={lastAnswer.question}
-            disabled={true}
-            pickedIndex={lastAnswer.choiceIndex}
-          />
-        )}
-
-        <button className="secondary-button" onClick={onBackToMenu}>
-          メニューに戻る
+    <>
+      {/* 画面の左上に「メニューに戻る」を置く */}
+      <div className="game-header">
+        <button className="back-button" onClick={onBackToMenu}>
+          ← メニューに戻る
         </button>
       </div>
-    </div>
+      <div className="game">
+        <Board
+          board={board}
+          mistakes={mistakes}
+          currentPlayer={currentPlayer}
+          selected={selected}
+          inspected={inspected}
+          playing={loser === null}
+          interactive={!isCpuTurn}
+          onCellClick={handleCellClick}
+        />
+        <div className="side">
+          <Players
+            board={board}
+            blackMistakes={blackMistakes}
+            whiteMistakes={whiteMistakes}
+            activePlayer={gameOver ? null : currentPlayer}
+            name={name}
+          />
+          <p className="status">
+            {statusText(board, currentPlayer, message, loser, isCpuTurn, mode)}
+          </p>
+          {gameOver && (
+            <button className="primary-button" onClick={onRestart}>
+              もう一度遊ぶ
+            </button>
+          )}
+
+          {/* 表示の優先順位:解答中の問題 > マスの情報 > 直前の解答結果 */}
+          {selectedQuestion !== null && (
+            <QuestionPanel
+              question={selectedQuestion}
+              disabled={isCpuTurn}
+              onAnswer={answer}
+            />
+          )}
+          {selectedQuestion === null && inspected !== null && (
+            <CellInfo
+              row={inspected[0]}
+              col={inspected[1]}
+              question={questionBoard[inspected[0]][inspected[1]]}
+              placeable={
+                loser === null &&
+                canPlace(board, inspected[0], inspected[1], currentPlayer)
+              }
+              blackMistakes={blackMistakes[inspected[0]][inspected[1]]}
+              whiteMistakes={whiteMistakes[inspected[0]][inspected[1]]}
+              name={name}
+              onAnswer={() => selectCell(inspected[0], inspected[1])}
+            />
+          )}
+          {selectedQuestion === null && inspected === null && lastAnswer !== null && (
+            <QuestionPanel
+              label={`${name(lastAnswer.player)}の解答`}
+              question={lastAnswer.question}
+              disabled={true}
+              pickedIndex={lastAnswer.choiceIndex}
+            />
+          )}
+        </div>
+      </div>
+    </>
   )
 }

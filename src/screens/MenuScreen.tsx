@@ -27,7 +27,14 @@ export function MenuScreen({
   onOpenEditor,
 }: MenuScreenProps) {
   const [mode, setMode] = useState(initialSettings.mode)
-  const [genreId, setGenreId] = useState(initialSettings.genreId)
+  const [chosenGenreId, setGenreId] = useState(initialSettings.genreId)
+  // 選んでいたジャンルが一覧にない(消した・名前を変えた)ときは、先頭のジャンルを選ぶ
+  const genreId =
+    genres.some((g) => g.id === chosenGenreId) ||
+    chosenGenreId === EDITOR_GENRE_ID ||
+    chosenGenreId === FILE_GENRE_ID
+      ? chosenGenreId
+      : (genres[0]?.id ?? chosenGenreId)
   // 画面には出さないファイル選択の部品。useRef で、その部品を後から操作できるようにする
   const fileInputRef = useRef<HTMLInputElement>(null)
 
