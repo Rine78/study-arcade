@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Question, previewText, sourceLabel } from '../quiz/question'
-import { parseQuestions } from '../quiz/validate'
+import { parseQuestions, toFileQuestion } from '../quiz/validate'
 import type { Genre } from '../quiz/genres'
 import { loadDraft, saveDraft } from '../quiz/draft'
 import { QuestionForm, newQuestionId } from '../components/QuestionForm'
@@ -85,7 +85,7 @@ export function EditorScreen({
   // 一覧を JSON ファイルとしてダウンロードする
   function exportJson() {
     const name = fileName.trim() === '' ? 'questions.json' : fileName.trim()
-    const blob = new Blob([JSON.stringify(questions, null, 2) + '\n'], {
+    const blob = new Blob([JSON.stringify(questions.map(toFileQuestion), null, 2) + '\n'], {
       type: 'application/json',
     })
     const url = URL.createObjectURL(blob)

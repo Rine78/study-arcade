@@ -2,6 +2,7 @@
 // (ブラウザでも、開発サーバー(vite.config.ts)でも使うので、ブラウザ専用の機能は使わない)
 
 import type { Question } from './question'
+import { findAnswerIndex, makeAnswerCheck } from './answerCode'
 
 // 1問あたりの選択肢の数(4択)
 export const CHOICE_COUNT = 4
@@ -9,6 +10,54 @@ export const CHOICE_COUNT = 4
 // 値がオブジェクト({ ... })かどうか
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+// 正解の番号を決める。ファイルには answerIndex か answerCheck のどちらかを書く
+function resolveAnswer(value: Record<string, unknown>): {
+  index: number | null
+  error?: string
+} {
+  if (value.answerIndex !== undefined) {
+    const answerIndex = value.answerIndex
+    if (
+      typeof answerIndex !== 'number' ||
+      !Number.isInteger(answerIndex) ||
+      answerIndex < 0 ||
+      answerIndex >= CHOICE_COUNT
+    ) {
+      return {
+        index: null,
+        error: `正解が選ばれていません(answerIndex は 0〜${CHOICE_COUNT - 1})`,
+      }
+    }
+    return { index: answerIndex }
+  }
+  if (typeof value.answerCheck === 'string') {
+    if (typeof value.id !== 'string' || value.id === '') {
+      return { index: null, error: 'answerCheck を使うときは id が必要です' }
+    }
+    const choices = value.choices
+    if (!Array.isArray(choices) || !choices.every((c) => typeof c === 'string')) {
+      return { index: null } // 選択肢のおかしさは、別のエラーで知らせている
+    }
+    const index = findAnswerIndex(
+      value.id,
+      choices.map((c) => c.trim()),
+      value.answerCheck,
+    )
+    if (index < 0) {
+      return {
+        index: null,
+        error:
+          '正解(answerCheck)に合う選択肢がありません。選択肢の文字か id が変わった可能性があります',
+      }
+    }
+    return { index }
+  }
+  return {
+    index: null,
+    error: `正解が選ばれていません(answerIndex は 0〜${CHOICE_COUNT - 1})`,
+  }
 }
 
 // 1問分を確かめ、おかしい所の説明を配列で返す(問題がなければ空の配列)
@@ -38,15 +87,8 @@ export function validateQuestion(value: unknown): string[] {
     }
   }
 
-  const answerIndex = value.answerIndex
-  if (
-    typeof answerIndex !== 'number' ||
-    !Number.isInteger(answerIndex) ||
-    answerIndex < 0 ||
-    answerIndex >= CHOICE_COUNT
-  ) {
-    errors.push(`正解が選ばれていません(answerIndex は 0〜${CHOICE_COUNT - 1})`)
-  }
+  const answer = resolveAnswer(value)
+  if (answer.error !== undefined) errors.push(answer.error)
 
   const previewLength = value.previewLength
   if (
@@ -104,7 +146,7 @@ export function parseQuestions(data: unknown): {
       id: typeof q.id === 'string' && q.id !== '' ? q.id : `q-${i + 1}`,
       text: (q.text as string).trim(),
       choices: (q.choices as string[]).map((c) => c.trim()),
-      answerIndex: q.answerIndex as number,
+      answerIndex: resolveAnswer(q).index as number,
     }
     if (q.previewLength !== undefined) question.previewLength = q.previewLength as number
     if (typeof q.explanation === 'string' && q.explanation.trim() !== '') {
@@ -120,6 +162,26 @@ export function parseQuestions(data: unknown): {
     questions.push(question)
   })
   return { questions, errors }
+}
+
+// 問題をファイルに書き出す形にする
+// (ゲームが付ける印 choicesShuffled などは書き出さない)
+export function toFileQuestion(question: Question): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    id: question.id,
+    text: question.text,
+    choices: question.choices,
+    answerCheck: makeAnswerCheck(
+      question.id,
+      question.choices[question.answerIndex],
+    ),
+  }
+  if (question.previewLength !== undefined) out.previewLength = question.previewLength
+  if (question.explanation !== undefined) out.explanation = question.explanation
+  if (question.source !== undefined) out.source = question.source
+  if (question.modified === true) out.modified = true
+  if (question.modification !== undefined) out.modification = question.modification
+  return out
 }
 
 // ---------- ジャンル一覧(public/questions/genres.json) ----------

@@ -8,6 +8,7 @@ import {
   parseGenreList,
   parseQuestions,
   validateGenreUpdates,
+  toFileQuestion,
   type GenreEntry,
   type GenreUpdate,
 } from './src/quiz/validate.ts'
@@ -117,7 +118,7 @@ function devQuestionSaver(): Plugin {
           // 問題ファイルを書く(人が読みやすいように字下げする)
           await fs.writeFile(
             path.join(dir, `${genre.id}.json`),
-            JSON.stringify(parsed.questions, null, 2) + '\n',
+            JSON.stringify(parsed.questions.map(toFileQuestion), null, 2) + '\n',
             'utf-8',
           )
 

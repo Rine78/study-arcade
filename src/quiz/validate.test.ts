@@ -3,6 +3,7 @@ import {
   isValidGenreId,
   parseGenreList,
   parseQuestions,
+  toFileQuestion,
   validateGenreUpdates,
   validateQuestion,
 } from './validate'
@@ -196,5 +197,44 @@ describe('改変(modified / modification)', () => {
   test('ゲームが付ける印(choicesShuffled)は、ファイルから読み込まない', () => {
     const { questions } = parseQuestions([{ ...good, choicesShuffled: true }])
     expect(questions[0].choicesShuffled).toBeUndefined()
+  })
+})
+
+describe('answerCheck(正解をそのまま書かない形)', () => {
+  test('書き出した問題には answerIndex がなく、answerCheck がある', () => {
+    const out = toFileQuestion({ ...good, choicesShuffled: true })
+    expect(out.answerIndex).toBeUndefined()
+    expect(out.choicesShuffled).toBeUndefined()
+    expect(typeof out.answerCheck).toBe('string')
+  })
+
+  test('書き出したものを読み込むと、元の問題に戻る', () => {
+    const full = {
+      ...good,
+      previewLength: 8,
+      explanation: '解説',
+      source: 'R6春 AP 午前 問1',
+      modified: true,
+      modification: '問題文を一部省略',
+    }
+    const { questions, errors } = parseQuestions([toFileQuestion(full)])
+    expect(errors).toEqual([])
+    expect(questions[0]).toEqual(full)
+  })
+
+  test('answerIndex で書いたファイルも、今までどおり読める', () => {
+    expect(parseQuestions([good]).questions[0].answerIndex).toBe(2)
+  })
+
+  test('選択肢の文字を書き換えると、正解が見つからずエラーになる', () => {
+    const file = toFileQuestion(good)
+    const broken = { ...file, choices: ['512', '1000', '1025', '2048'] }
+    const { errors } = parseQuestions([broken])
+    expect(errors[0]).toContain('正解(answerCheck)に合う選択肢がありません')
+  })
+
+  test('answerCheck を使うのに id がなければエラー', () => {
+    const { id: _, ...withoutId } = toFileQuestion(good)
+    expect(validateQuestion(withoutId)).toContain('answerCheck を使うときは id が必要です')
   })
 })
