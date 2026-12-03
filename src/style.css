@@ -2,7 +2,18 @@
    色と大きさ
    ======================================== */
 :root {
-  --cell-size: 64px;
+  /* 盤面の1辺のマス数(createInitialBoard の大きさに合わせる) */
+  --board-cells: 6;
+  /* マスの大きさ。画面の高さと幅の両方に収まる大きさにする(最小 52px、最大 104px)
+     幅の 480px は、盤面の右に並べる情報欄と余白の分 */
+  --cell-size: clamp(
+    52px,
+    min(
+      calc((100vh - 48px) / var(--board-cells)),
+      calc((100vw - 480px) / var(--board-cells))
+    ),
+    104px
+  );
   --radius: 8px;
 
   --color-bg: #f5f6f8;
@@ -35,7 +46,7 @@ body {
 }
 
 #app {
-  max-width: 960px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -84,14 +95,14 @@ h1 {
 
 /* 問題に答えているマス */
 .cell.selected {
-  outline: 3px solid var(--color-selected);
-  outline-offset: -3px;
+  outline: 4px solid var(--color-selected);
+  outline-offset: -4px;
 }
 
 /* 情報を表示しているマス */
 .cell.inspected {
-  outline: 3px solid var(--color-accent);
-  outline-offset: -3px;
+  outline: 4px solid var(--color-accent);
+  outline-offset: -4px;
 }
 
 .stone {
@@ -120,7 +131,8 @@ h1 {
   position: absolute;
   top: 2px;
   right: 4px;
-  font-size: 11px;
+  /* マスの大きさに合わせて文字も大きくする */
+  font-size: calc(var(--cell-size) * 0.2);
   font-weight: bold;
   color: var(--color-danger);
   text-shadow: 0 0 2px white;
@@ -134,7 +146,8 @@ h1 {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  font-size: 18px;
 }
 
 .players {
@@ -146,8 +159,8 @@ h1 {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 10px;
+  padding: 10px 14px;
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-radius: var(--radius);
@@ -160,8 +173,8 @@ h1 {
 }
 
 .player-stone {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1px solid var(--color-border);
   flex-shrink: 0;
@@ -178,21 +191,21 @@ h1 {
 }
 
 .player-info {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-muted);
 }
 
 .status {
   margin: 0;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: bold;
 }
 
 /* 目立たせるボタン(「ゲーム開始」「もう一度遊ぶ」) */
 .primary-button {
   align-self: flex-start;
-  padding: 10px 20px;
-  font-size: 15px;
+  padding: 12px 24px;
+  font-size: 17px;
   font-weight: bold;
   color: #ffffff;
   background: var(--color-accent);
@@ -211,8 +224,8 @@ h1 {
 /* 控えめなボタン(「メニューに戻る」) */
 .secondary-button {
   align-self: flex-start;
-  padding: 6px 14px;
-  font-size: 13px;
+  padding: 8px 16px;
+  font-size: 15px;
   color: var(--color-muted);
   background: transparent;
   border: 1px solid var(--color-border);
@@ -228,8 +241,8 @@ h1 {
 .cell-info {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px;
+  gap: 8px;
+  padding: 20px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -238,7 +251,7 @@ h1 {
   margin: 0;
 }
 .cell-info-question {
-  font-size: 16px;
+  font-size: 22px;
 }
 .cell-info-ok {
   font-weight: bold;
@@ -249,7 +262,7 @@ h1 {
   color: var(--color-muted);
 }
 .cell-info-mistakes {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-muted);
 }
 .cell-info .primary-button {
@@ -258,7 +271,7 @@ h1 {
 
 /* 問題のカード */
 .question {
-  padding: 16px;
+  padding: 20px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -267,24 +280,24 @@ h1 {
 /* 直前の解答結果を表示しているときの見出し(誰の解答か) */
 .question-label {
   margin: 0 0 4px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--color-muted);
 }
 
 .question-text {
-  margin: 0 0 12px;
-  font-size: 16px;
+  margin: 0 0 16px;
+  font-size: 22px;
 }
 
 .choices {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .choice {
-  padding: 10px 12px;
-  font-size: 15px;
+  padding: 14px 16px;
+  font-size: 19px;
   text-align: left;
   color: var(--color-text);
   background: var(--color-surface);
@@ -388,14 +401,42 @@ h1 {
    ======================================== */
 @media (max-width: 720px) {
   :root {
-    --cell-size: 48px;
+    /* 盤面を画面の幅いっぱいに広げる(40px は左右の余白と盤面の線の分) */
+    --cell-size: clamp(36px, calc((100vw - 40px) / var(--board-cells)), 88px);
+  }
+
+  #app {
+    padding: 12px;
   }
 
   .game {
     flex-direction: column;
+    gap: 16px;
+  }
+
+  .board {
+    align-self: center;
   }
 
   .side {
     width: 100%;
+    gap: 12px;
+    font-size: 16px;
+  }
+
+  /* スマホでは文字を少し小さくして、画面に収まりやすくする */
+  .status {
+    font-size: 18px;
+  }
+  .question-text,
+  .cell-info-question {
+    font-size: 18px;
+  }
+  .choice {
+    padding: 12px 14px;
+    font-size: 17px;
+  }
+  .player-info {
+    font-size: 13px;
   }
 }

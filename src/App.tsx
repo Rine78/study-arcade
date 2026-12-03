@@ -50,7 +50,8 @@ function App() {
 
   return (
     <>
-      <h1>Study Arcade</h1>
+      {/* タイトルはメニュー画面のときだけ表示する */}
+      {game === null && <h1>Study Arcade</h1>}
       {game === null ? (
         <MenuScreen
           initialSettings={lastSettings}

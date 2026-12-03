@@ -28,9 +28,10 @@ export function Players({
             <span className={`player-stone ${player}`} />
             <div>
               <div className="player-name">{name(player)}</div>
+              {/* スマホでも途中で折り返さないように、2行に分ける */}
+              <div className="player-info">石:{countStones(board, player)}個</div>
               <div className="player-info">
-                石:{countStones(board, player)}個/誤答回数:
-                {totalMistakes(mistakes)}回
+                誤答回数:{totalMistakes(mistakes)}回
               </div>
             </div>
           </div>
