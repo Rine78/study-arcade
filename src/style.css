@@ -396,6 +396,175 @@ h1 {
   color: var(--color-danger);
 }
 
+/* 横に並べるボタンのまとまり(狭いときは折り返す) */
+.menu-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* ========================================
+   問題エディタ
+   ======================================== */
+.editor {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editor-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.editor-header h1 {
+  margin: 0;
+}
+
+.editor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.editor-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* 開発用の欄は、点線の枠で区別する */
+.dev-panel {
+  border: 2px dashed var(--color-muted);
+}
+
+.editor-notice {
+  margin: 0;
+  color: var(--color-success);
+  font-weight: bold;
+}
+
+.editor-empty {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* 入力フォーム */
+.question-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.form-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.form-field input[type='text'],
+.form-field input[type='number'],
+.form-field textarea,
+.form-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.form-field textarea {
+  resize: vertical;
+}
+
+/* 「正解」のラジオボタンと選択肢の入力欄を横に並べる */
+.choice-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.choice-row input[type='text'],
+.choice-row select {
+  flex: 1;
+  min-width: 0;
+}
+.choice-radio {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.form-errors {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--color-danger);
+}
+
+.secondary-button.danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* 作った問題の一覧 */
+.question-list {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.question-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.question-item.editing {
+  background: var(--color-accent-soft);
+}
+
+.question-item-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.question-item-answer {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.question-item-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 /* ========================================
    画面が狭いとき(スマホなど)は縦に並べる
    ======================================== */

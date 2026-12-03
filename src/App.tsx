@@ -1,9 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { type Question, loadQuestions } from './quiz/question'
-import { findGenre } from './quiz/genres'
+import { parseQuestions } from './quiz/validate'
+import {
+  type Genre,
+  ARITHMETIC_GENRE,
+  EDITOR_GENRE_ID,
+  FILE_GENRE_ID,
+  loadGenres,
+} from './quiz/genres'
+import { loadDraft } from './quiz/draft'
 import { type GameSettings, DEFAULT_SETTINGS } from './settings'
 import { MenuScreen } from './screens/MenuScreen'
 import { GameScreen } from './screens/GameScreen'
+import { EditorScreen } from './screens/EditorScreen'
 
 // 遊んでいるゲームの情報。id は「もう一度遊ぶ」でゲームを作り直すための番号
 type CurrentGame = {
@@ -12,33 +21,100 @@ type CurrentGame = {
   questions: Question[]
 }
 
-// アプリ全体。メニュー画面とゲーム画面を切り替える
+// ゲーム中でないときに表示する画面
+type Screen = 'menu' | 'editor'
+
+// アプリ全体。メニュー・問題エディタ・ゲームの画面を切り替える
 function App() {
-  // null ならメニュー画面、値があればゲーム画面を表示する
+  // 値があればゲーム画面。null なら screen の画面を表示する
   const [game, setGame] = useState<CurrentGame | null>(null)
+  const [screen, setScreen] = useState<Screen>('menu')
   // 最後に選んだ設定(メニューに戻ったとき、前回の選択を残すため)
   const [lastSettings, setLastSettings] = useState(DEFAULT_SETTINGS)
+  const [genres, setGenres] = useState<Genre[]>([ARITHMETIC_GENRE])
+  const [draftCount, setDraftCount] = useState(() => loadDraft().length)
+  // 「ファイルを読み込む」で読み込んだ問題
+  const [loadedFile, setLoadedFile] = useState<{
+    name: string
+    questions: Question[]
+  } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // メニューで「ゲーム開始」が押されたとき。問題を読み込んでからゲーム画面へ
+  const showingMenu = game === null && screen === 'menu'
+
+  // メニューを表示するたびに、ジャンルの一覧とエディタの問題数を読み直す
+  // (開発中に問題エディタでジャンルを足したとき、すぐメニューに出るように)
+  useEffect(() => {
+    if (!showingMenu) return
+    let cancelled = false
+    setDraftCount(loadDraft().length)
+    loadGenres()
+      .then((list) => {
+        if (!cancelled) setGenres(list)
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e))
+      })
+    // 片付け:読み込みが終わる前に画面が変わったら、結果を使わない
+    return () => {
+      cancelled = true
+    }
+  }, [showingMenu])
+
+  // 選ばれたジャンルの問題を用意する
+  async function prepareQuestions(genreId: string): Promise<Question[]> {
+    if (genreId === EDITOR_GENRE_ID) {
+      const draft = loadDraft()
+      if (draft.length === 0) throw new Error('問題エディタに問題がありません')
+      return draft
+    }
+    if (genreId === FILE_GENRE_ID) {
+      if (loadedFile === null) throw new Error('問題ファイルを選んでください')
+      return loadedFile.questions
+    }
+    const genre = genres.find((g) => g.id === genreId)
+    if (genre === undefined) throw new Error('ジャンルが見つかりません')
+    // file が null のジャンルは計算問題だけ(問題が0個なら、全部計算問題で埋まる)
+    if (genre.file === null) return []
+    const { questions, errors } = parseQuestions(await loadQuestions(genre.file))
+    if (errors.length > 0) {
+      throw new Error(`問題ファイルに誤りがあります: ${errors.join(' / ')}`)
+    }
+    return questions
+  }
+
+  // メニューで「ゲーム開始」が押されたとき
   async function handleStart(settings: GameSettings) {
     setLastSettings(settings)
     setError('')
-    const genre = findGenre(settings.genreId)
-    if (genre === undefined) {
-      setError('ジャンルが見つかりません')
-      return
-    }
     setLoading(true)
     try {
-      // file が null のジャンルは計算問題だけ(問題が0個なら、全部計算問題で埋まる)
-      const questions = genre.file === null ? [] : await loadQuestions(genre.file)
+      const questions = await prepareQuestions(settings.genreId)
       setGame({ id: Date.now(), settings, questions })
-    } catch {
-      setError('問題ファイルを読み込めませんでした')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '問題を読み込めませんでした')
     } finally {
       setLoading(false)
+    }
+  }
+
+  // メニューで手元のファイルが選ばれたとき
+  async function handleLoadFile(file: File) {
+    setError('')
+    try {
+      const { questions, errors } = parseQuestions(JSON.parse(await file.text()))
+      if (errors.length > 0) {
+        setError(`${file.name} に誤りがあります: ${errors.slice(0, 5).join(' / ')}`)
+        return
+      }
+      if (questions.length === 0) {
+        setError(`${file.name} に問題がありません`)
+        return
+      }
+      setLoadedFile({ name: file.name, questions })
+    } catch {
+      setError(`${file.name} は JSON ファイルとして読めませんでした`)
     }
   }
 
@@ -48,26 +124,55 @@ function App() {
     setGame({ ...game, id: game.id + 1 })
   }
 
+  if (game !== null) {
+    return (
+      <GameScreen
+        key={game.id}
+        settings={game.settings}
+        questions={game.questions}
+        onRestart={handleRestart}
+        onBackToMenu={() => setGame(null)}
+      />
+    )
+  }
+
+  if (screen === 'editor') {
+    return (
+      <EditorScreen
+        genres={genres}
+        onBack={() => setScreen('menu')}
+        onPlay={() => {
+          // メニューに戻り、「問題エディタで作った問題」を選んだ状態にする
+          setLastSettings({ ...lastSettings, genreId: EDITOR_GENRE_ID })
+          setScreen('menu')
+        }}
+      />
+    )
+  }
+
   return (
     <>
-      {/* タイトルはメニュー画面のときだけ表示する */}
-      {game === null && <h1>Study Arcade</h1>}
-      {game === null ? (
-        <MenuScreen
-          initialSettings={lastSettings}
-          loading={loading}
-          error={error}
-          onStart={handleStart}
-        />
-      ) : (
-        <GameScreen
-          key={game.id}
-          settings={game.settings}
-          questions={game.questions}
-          onRestart={handleRestart}
-          onBackToMenu={() => setGame(null)}
-        />
-      )}
+      <h1>Study Arcade</h1>
+      <MenuScreen
+        // 設定が変わったらメニューを作り直し、選択を反映する
+        key={`${lastSettings.mode}-${lastSettings.genreId}`}
+        initialSettings={lastSettings}
+        genres={genres}
+        draftCount={draftCount}
+        loadedFile={
+          loadedFile === null
+            ? null
+            : { name: loadedFile.name, count: loadedFile.questions.length }
+        }
+        loading={loading}
+        error={error}
+        onStart={handleStart}
+        onLoadFile={handleLoadFile}
+        onOpenEditor={() => {
+          setError('')
+          setScreen('editor')
+        }}
+      />
     </>
   )
 }
