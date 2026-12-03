@@ -1,4 +1,5 @@
 import { canPlace, type Cell } from '../othello/rules'
+import type { Question } from '../quiz/question'
 import { randomInt } from '../quiz/random'
 
 export function listValidMoves(
@@ -25,5 +26,18 @@ export function chooseMove(
     return null
   } else {
     return moves[randomInt(0, moves.length - 1)]
+  }
+}
+
+export function chooseAnswer(question: Question, accuracy: number): number {
+  if (Math.random() < accuracy) {
+    return question.answerIndex
+  } else {
+    const wrongs: number[] = []
+    for (let i = 0; i < question.choices.length; i++) {
+      if (question.answerIndex === i) continue
+      wrongs.push(i)
+    }
+    return wrongs[randomInt(0, wrongs.length - 1)]
   }
 }

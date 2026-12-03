@@ -1,6 +1,16 @@
 import { describe, test, expect } from 'vitest'
 import { type Cell, BLACK, WHITE, EMPTY, createInitialBoard } from '../othello/rules'
-import { listValidMoves, chooseMove } from './cpu'
+import type { Question } from '../quiz/question'
+import { listValidMoves, chooseMove, chooseAnswer } from './cpu'
+
+// テスト用の問題。choices の数と正解の番号だけを変えられるようにする
+function makeQuestion(choiceCount: number, answerIndex: number): Question {
+  const choices: string[] = []
+  for (let i = 0; i < choiceCount; i++) {
+    choices.push(`選択肢${i}`)
+  }
+  return { id: 'test', text: 'テスト問題', choices, answerIndex }
+}
 
 // 置けるマスが (0,2) の1つだけの盤面(黒の手番)
 function oneMoveBoard(): Cell[][] {
@@ -62,6 +72,36 @@ describe('chooseMove', () => {
     // ランダムなので、何度も試して外れが出ないことを確かめる
     for (let n = 0; n < 50; n++) {
       expect(moves).toContainEqual(chooseMove(board, BLACK))
+    }
+  })
+})
+
+describe('chooseAnswer', () => {
+  test('正答率 1 なら、必ず正解を選ぶ', () => {
+    const q = makeQuestion(4, 2)
+    for (let n = 0; n < 50; n++) {
+      expect(chooseAnswer(q, 1)).toBe(2)
+    }
+  })
+
+  // 正解が先頭・途中・末尾のどこにあっても、不正解を正しく選べるか
+  test.each([0, 2, 3])(
+    '正答率 0 なら、正解 (%i) 以外の選択肢を選ぶ',
+    (answerIndex) => {
+      const q = makeQuestion(4, answerIndex)
+      for (let n = 0; n < 50; n++) {
+        const choice = chooseAnswer(q, 0)
+        expect(choice).not.toBe(answerIndex)
+        expect(choice).toBeGreaterThanOrEqual(0)
+        expect(choice).toBeLessThan(4)
+      }
+    },
+  )
+
+  test('選択肢が2つで正答率 0 なら、必ずもう一方を選ぶ', () => {
+    const q = makeQuestion(2, 0)
+    for (let n = 0; n < 20; n++) {
+      expect(chooseAnswer(q, 0)).toBe(1)
     }
   })
 })
