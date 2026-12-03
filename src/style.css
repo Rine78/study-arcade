@@ -74,16 +74,23 @@ h1 {
   overflow: hidden;
 }
 
-/* 置けるマスだけ、マウスを乗せたときに反応する */
-.cell.placeable {
+/* クリックできるマス(石のないマス)は、マウスを乗せたときに反応する */
+.cell.clickable {
   cursor: pointer;
 }
-.cell.placeable:hover {
+.cell.clickable:hover {
   background: var(--color-board-hover);
 }
 
+/* 問題に答えているマス */
 .cell.selected {
   outline: 3px solid var(--color-selected);
+  outline-offset: -3px;
+}
+
+/* 情報を表示しているマス */
+.cell.inspected {
+  outline: 3px solid var(--color-accent);
   outline-offset: -3px;
 }
 
@@ -100,14 +107,12 @@ h1 {
   background: #fafafa;
 }
 
-/* 問題文の最初の部分 */
-.preview {
-  padding: 2px;
-  font-size: 10px;
-  line-height: 1.3;
-  color: rgba(255, 255, 255, 0.9);
-  text-align: center;
-  word-break: break-all;
+/* 置けるマスのしるし(白い半透明の小さな丸) */
+.place-mark {
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
 }
 
 /* 誤答した回数の印(マスの右上) */
@@ -217,6 +222,38 @@ h1 {
 .secondary-button:hover {
   color: var(--color-text);
   border-color: var(--color-muted);
+}
+
+/* マスの情報カード */
+.cell-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.cell-info p {
+  margin: 0;
+}
+.cell-info-question {
+  font-size: 16px;
+}
+.cell-info-ok {
+  font-weight: bold;
+  color: var(--color-success);
+}
+.cell-info-ng {
+  font-weight: bold;
+  color: var(--color-muted);
+}
+.cell-info-mistakes {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.cell-info .primary-button {
+  margin-top: 6px;
 }
 
 /* 問題のカード */

@@ -1,6 +1,14 @@
 import { type Question } from './question'
 import { randomInt, shuffle } from './random'
 
+// 演算記号と、その日本語の名前
+const OPERATOR_NAMES: Record<string, string> = {
+  '+': '足し算',
+  '-': '引き算',
+  '×': '掛け算',
+  '÷': '割り算',
+}
+
 export function createArithmeticQuestion(id: string): Question {
   const operators = ['+', '-', '×', '÷']
   const op = operators[randomInt(0, 3)]
@@ -41,7 +49,8 @@ export function createArithmeticQuestion(id: string): Question {
   const answerIndex = newChoices.indexOf(answer)
   return {
     id: id,
-    text: `${a} ${op} ${b} は？`,
+    // 先頭に演算の種類を付ける(マスの情報では先頭だけ見えるので、何の計算かが分かるように)
+    text: `${OPERATOR_NAMES[op]}の問題です。${a} ${op} ${b} は？`,
     choices: newChoices.map((n) => String(n)),
     answerIndex: answerIndex,
   }

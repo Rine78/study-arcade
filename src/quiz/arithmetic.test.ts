@@ -3,11 +3,16 @@ import { createArithmeticQuestion } from './arithmetic'
 
 const TRIALS = 1000
 
-// 問題文「a op b は？」を読んで、本当の答えを計算する
+// 問題文「〇〇の問題です。a op b は？」から、a・演算記号・b を取り出す
+function parse(text: string): { a: number; op: string; b: number } {
+  const match = text.match(/(\d+) (\S) (\d+) は？$/)
+  if (match === null) throw new Error(`問題文の形が違います: ${text}`)
+  return { a: Number(match[1]), op: match[2], b: Number(match[3]) }
+}
+
+// 問題文を読んで、本当の答えを計算する
 function solve(text: string): number {
-  const [a, op, b] = text.split(' ')
-  const x = Number(a)
-  const y = Number(b)
+  const { a: x, op, b: y } = parse(text)
   if (op === '+') {
     return x + y
   } else if (op === '-') {
@@ -53,10 +58,24 @@ describe('createArithmeticQuestion', () => {
   test('4種類の演算がすべて出る', () => {
     const ops: string[] = []
     for (let i = 0; i < TRIALS; i++) {
-      ops.push(createArithmeticQuestion('calc').text.split(' ')[1])
+      ops.push(parse(createArithmeticQuestion('calc').text).op)
     }
     for (const op of ['+', '-', '×', '÷']) {
       expect(ops).toContain(op)
+    }
+  })
+
+  test('問題文の先頭に、演算の種類が書かれている', () => {
+    const names: Record<string, string> = {
+      '+': '足し算',
+      '-': '引き算',
+      '×': '掛け算',
+      '÷': '割り算',
+    }
+    for (let i = 0; i < TRIALS; i++) {
+      const text = createArithmeticQuestion('calc').text
+      const { op } = parse(text)
+      expect(text.startsWith(`${names[op]}の問題です。`)).toBe(true)
     }
   })
 

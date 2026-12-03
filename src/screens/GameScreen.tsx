@@ -23,6 +23,7 @@ import { chooseAnswer, chooseMove } from '../cpu/cpu'
 import type { GameMode, GameSettings } from '../settings'
 import { Board } from '../components/Board'
 import { Players } from '../components/Players'
+import { CellInfo } from '../components/CellInfo'
 import { QuestionPanel } from '../components/QuestionPanel'
 
 // ---------- 定数 ----------
@@ -115,6 +116,8 @@ export function GameScreen({
   )
   const [currentPlayer, setCurrentPlayer] = useState<Cell>(BLACK)
   const [selected, setSelected] = useState<[number, number] | null>(null)
+  // 情報を表示しているマス(クリックしたマス)
+  const [inspected, setInspected] = useState<[number, number] | null>(null)
   const [message, setMessage] = useState('')
   const [loser, setLoser] = useState<Cell | null>(null)
   const [lastAnswer, setLastAnswer] = useState<LastAnswer | null>(null)
@@ -139,8 +142,18 @@ export function GameScreen({
     if (selected !== null) return
     if (!canPlace(board, row, col, currentPlayer)) return
     setSelected([row, col])
+    setInspected(null)
     setLastAnswer(null)
     setMessage('')
+  }
+
+  // 人がマスをクリックしたとき:情報の表示を切り替える(同じマスなら閉じる)
+  function handleCellClick(row: number, col: number) {
+    if (inspected !== null && inspected[0] === row && inspected[1] === col) {
+      setInspected(null)
+    } else {
+      setInspected([row, col])
+    }
   }
 
   // 問題に答える(人と CPU で共通)
@@ -170,6 +183,7 @@ export function GameScreen({
       }
     }
     setSelected(null)
+    setInspected(null)
   }
 
   // CPU:自分の番で、まだマスを選んでいなければ、少し待ってからマスを選ぶ
@@ -204,13 +218,13 @@ export function GameScreen({
     <div className="game">
       <Board
         board={board}
-        questionBoard={questionBoard}
         mistakes={mistakes}
         currentPlayer={currentPlayer}
         selected={selected}
+        inspected={inspected}
         playing={loser === null}
         interactive={!isCpuTurn}
-        onSelect={selectCell}
+        onCellClick={handleCellClick}
       />
       <div className="side">
         <Players
@@ -229,7 +243,7 @@ export function GameScreen({
           </button>
         )}
 
-        {/* マスを選んでいれば解答用の問題、選んでいなければ直前の解答結果 */}
+        {/* 表示の優先順位:解答中の問題 > マスの情報 > 直前の解答結果 */}
         {selectedQuestion !== null && (
           <QuestionPanel
             question={selectedQuestion}
@@ -237,7 +251,22 @@ export function GameScreen({
             onAnswer={answer}
           />
         )}
-        {selectedQuestion === null && lastAnswer !== null && (
+        {selectedQuestion === null && inspected !== null && (
+          <CellInfo
+            row={inspected[0]}
+            col={inspected[1]}
+            question={questionBoard[inspected[0]][inspected[1]]}
+            placeable={
+              loser === null &&
+              canPlace(board, inspected[0], inspected[1], currentPlayer)
+            }
+            blackMistakes={blackMistakes[inspected[0]][inspected[1]]}
+            whiteMistakes={whiteMistakes[inspected[0]][inspected[1]]}
+            name={name}
+            onAnswer={() => selectCell(inspected[0], inspected[1])}
+          />
+        )}
+        {selectedQuestion === null && inspected === null && lastAnswer !== null && (
           <QuestionPanel
             label={`${name(lastAnswer.player)}の解答`}
             question={lastAnswer.question}
