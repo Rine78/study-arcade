@@ -9,6 +9,7 @@ type BoardProps = {
   currentPlayer: Cell
   selected: [number, number] | null
   playing: boolean // まだ勝負がついていないか(誰も負けていないか)
+  interactive: boolean // 人がマスを選べる状態か(CPU の番なら false)
   onSelect: (row: number, col: number) => void // マスがクリックされたときに呼ぶ関数
 }
 
@@ -20,6 +21,7 @@ export function Board({
   currentPlayer,
   selected,
   playing,
+  interactive,
   onSelect,
 }: BoardProps) {
   return (
@@ -39,7 +41,7 @@ export function Board({
               key={`${i}-${j}`}
               value={cell}
               selected={isSelected}
-              clickable={placeable && selected === null}
+              clickable={interactive && placeable && selected === null}
               preview={
                 placeable && question !== null ? previewText(question, 6) : null
               }

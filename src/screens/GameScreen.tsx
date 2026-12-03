@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   type Cell,
   BLACK,
@@ -18,12 +18,33 @@ import {
   createMistakeBoard,
   MAX_MISTAKES,
 } from '../quiz/mistakes'
+import { randomInt } from '../quiz/random'
+import { chooseAnswer, chooseMove } from '../cpu/cpu'
+import type { GameMode, GameSettings } from '../settings'
 import { Board } from '../components/Board'
+import { Players } from '../components/Players'
 import { QuestionPanel } from '../components/QuestionPanel'
+
+// ---------- 定数 ----------
+
+const CPU_PLAYER = WHITE
+const CPU_ACCURACY = 0.7
+// CPU の番になってからマスを選ぶまでの時間(ミリ秒)。直前の解答結果を読む時間を兼ねる
+const CPU_SELECT_DELAY = 1500
+
+// 直前の解答(誰が・どの問題に・どれを選んだか)。次にマスが選ばれるまで表示する
+type LastAnswer = {
+  player: Cell
+  question: Question
+  choiceIndex: number
+}
 
 // ---------- コンポーネントの外に置く関数(state を使わない、普通の関数) ----------
 
-function playerName(player: Cell): string {
+function playerName(player: Cell, mode: GameMode): string {
+  if (mode === 'cpu') {
+    return player === BLACK ? 'あなた(黒)' : 'CPU(白)'
+  }
   return player === BLACK ? '先手(黒)' : '後手(白)'
 }
 
@@ -34,47 +55,60 @@ function copyGrid<T>(grid: T[][]): T[][] {
 }
 
 // 石を置いた後の手番を決める。相手が置けず自分が置けるなら、相手はパス
-// (main.ts の endTurn と同じ判定。こちらは変数を書き換えず、結果を返す)
 function nextTurn(
   board: Cell[][],
   player: Cell,
+  mode: GameMode,
 ): { player: Cell; message: string } {
   const next = opponent(player)
   if (!hasValidMove(board, next) && hasValidMove(board, player)) {
-    return { player, message: `${playerName(next)}:パス` }
+    return { player, message: `${playerName(next, mode)}:パス` }
   }
   return { player: next, message: '' }
 }
 
-// 状態の欄に出す文字(main.ts の renderStatus と同じ内容)
+// 状態の欄に出す文字
 function statusText(
   board: Cell[][],
   currentPlayer: Cell,
   message: string,
   loser: Cell | null,
+  isCpuTurn: boolean,
+  mode: GameMode,
 ): string {
   if (loser !== null) {
-    return `${playerName(loser)}の負け(同じマスで${MAX_MISTAKES}回誤答)`
+    return `${playerName(loser, mode)}の負け(同じマスで${MAX_MISTAKES}回誤答)`
   }
   if (isGameOver(board)) {
     const bl = countStones(board, BLACK)
     const wh = countStones(board, WHITE)
     if (bl === wh) return '引き分け'
-    return `${playerName(bl > wh ? BLACK : WHITE)}の勝ち`
+    return `${playerName(bl > wh ? BLACK : WHITE, mode)}の勝ち`
   }
-  const base = `${playerName(currentPlayer)}の番`
-  return message === '' ? base : `${base} ${message}`
+  let text = `${playerName(currentPlayer, mode)}の番`
+  if (isCpuTurn) text += '(考え中…)'
+  if (message !== '') text += ` ${message}`
+  return text
 }
 
 // ---------- ゲーム画面のコンポーネント ----------
 
 type GameScreenProps = {
+  settings: GameSettings
   questions: Question[]
+  onRestart: () => void // 「もう一度遊ぶ」が押されたとき
+  onBackToMenu: () => void // 「メニューに戻る」が押されたとき
 }
 
-export function GameScreen({ questions }: GameScreenProps) {
-  // ゲームの状態。main.ts の let / const の変数が、ここでは state になる
-  // (初期値を () => ... で渡すと、最初の1回だけ作られる)
+export function GameScreen({
+  settings,
+  questions,
+  onRestart,
+  onBackToMenu,
+}: GameScreenProps) {
+  const { mode } = settings
+
+  // ゲームの状態(初期値を () => ... で渡すと、最初の1回だけ作られる)
   const [board, setBoard] = useState(() => createInitialBoard())
   const [questionBoard] = useState(() =>
     assignQuestions(createInitialBoard(), questions),
@@ -83,6 +117,7 @@ export function GameScreen({ questions }: GameScreenProps) {
   const [selected, setSelected] = useState<[number, number] | null>(null)
   const [message, setMessage] = useState('')
   const [loser, setLoser] = useState<Cell | null>(null)
+  const [lastAnswer, setLastAnswer] = useState<LastAnswer | null>(null)
   const [blackMistakes, setBlackMistakes] = useState(() =>
     createMistakeBoard(createInitialBoard()),
   )
@@ -90,38 +125,41 @@ export function GameScreen({ questions }: GameScreenProps) {
     createMistakeBoard(createInitialBoard()),
   )
 
-  // 今の手番のプレイヤーの誤答の記録と、それを変える set 関数
-  // (main.ts の mistakesOf(currentPlayer) に当たる)
+  // state から計算できる値(state にはせず、毎回計算する)
+  const gameOver = loser !== null || isGameOver(board)
+  const isCpuTurn = mode === 'cpu' && !gameOver && currentPlayer === CPU_PLAYER
   const mistakes = currentPlayer === BLACK ? blackMistakes : whiteMistakes
   const setMistakes =
     currentPlayer === BLACK ? setBlackMistakes : setWhiteMistakes
+  const name = (player: Cell) => playerName(player, mode)
 
-  // マスがクリックされたとき(main.ts のマスの click 処理に当たる)
-  function handleSelect(row: number, col: number) {
+  // マスを選ぶ(人と CPU で共通)
+  function selectCell(row: number, col: number) {
     if (loser !== null) return
     if (selected !== null) return
     if (!canPlace(board, row, col, currentPlayer)) return
     setSelected([row, col])
+    setLastAnswer(null)
     setMessage('')
   }
 
-  // 選択肢が押されたとき(main.ts の answerQuestion に当たる)
-  function handleAnswer(choiceIndex: number) {
+  // 問題に答える(人と CPU で共通)
+  function answer(choiceIndex: number) {
     if (selected === null) return
     const [row, col] = selected
     const q = questionBoard[row][col]
     if (q === null) return
 
+    // 手番が変わる前に、誰の解答かを記録しておく
+    setLastAnswer({ player: currentPlayer, question: q, choiceIndex })
     if (isCorrect(q, choiceIndex)) {
-      // 盤面のコピーに石を置き、新しい盤面として state に入れる
       const nextBoard = copyGrid(board)
       placeStone(nextBoard, row, col, currentPlayer)
-      const turn = nextTurn(nextBoard, currentPlayer)
+      const turn = nextTurn(nextBoard, currentPlayer, mode)
       setBoard(nextBoard)
       setCurrentPlayer(turn.player)
       setMessage(turn.message)
     } else {
-      // 誤答の記録も、コピーを書き換えてから state に入れる
       const nextMistakes = copyGrid(mistakes)
       const count = addMistake(nextMistakes, row, col)
       setMistakes(nextMistakes)
@@ -134,11 +172,34 @@ export function GameScreen({ questions }: GameScreenProps) {
     setSelected(null)
   }
 
+  // CPU:自分の番で、まだマスを選んでいなければ、少し待ってからマスを選ぶ
+  useEffect(() => {
+    if (!isCpuTurn || selected !== null) return
+    const id = setTimeout(() => {
+      const move = chooseMove(board, CPU_PLAYER)
+      if (move !== null) selectCell(move[0], move[1])
+    }, CPU_SELECT_DELAY)
+    // 片付け:条件が変わったり、画面を離れたりしたら予約を取り消す
+    return () => clearTimeout(id)
+  }, [isCpuTurn, selected, board])
+
+  // CPU:マスを選んだら、考える時間をおいてから答える
+  useEffect(() => {
+    if (!isCpuTurn || selected === null) return
+    const id = setTimeout(
+      () => {
+        const q = questionBoard[selected[0]][selected[1]]
+        if (q !== null) answer(chooseAnswer(q, CPU_ACCURACY))
+      },
+      randomInt(1000, 3000),
+    )
+    return () => clearTimeout(id)
+  }, [isCpuTurn, selected])
+
   // 選んでいるマスの問題(選んでいなければ null)
   const selectedQuestion =
     selected === null ? null : questionBoard[selected[0]][selected[1]]
 
-  // ここから下が画面。state が変わるたびに、React がこの関数を呼び直して画面を作り直す
   return (
     <div className="game">
       <Board
@@ -148,15 +209,46 @@ export function GameScreen({ questions }: GameScreenProps) {
         currentPlayer={currentPlayer}
         selected={selected}
         playing={loser === null}
-        onSelect={handleSelect}
+        interactive={!isCpuTurn}
+        onSelect={selectCell}
       />
       <div className="side">
+        <Players
+          board={board}
+          blackMistakes={blackMistakes}
+          whiteMistakes={whiteMistakes}
+          activePlayer={gameOver ? null : currentPlayer}
+          name={name}
+        />
         <p className="status">
-          {statusText(board, currentPlayer, message, loser)}
+          {statusText(board, currentPlayer, message, loser, isCpuTurn, mode)}
         </p>
-        {selectedQuestion !== null && (
-          <QuestionPanel question={selectedQuestion} onAnswer={handleAnswer} />
+        {gameOver && (
+          <button className="primary-button" onClick={onRestart}>
+            もう一度遊ぶ
+          </button>
         )}
+
+        {/* マスを選んでいれば解答用の問題、選んでいなければ直前の解答結果 */}
+        {selectedQuestion !== null && (
+          <QuestionPanel
+            question={selectedQuestion}
+            disabled={isCpuTurn}
+            onAnswer={answer}
+          />
+        )}
+        {selectedQuestion === null && lastAnswer !== null && (
+          <QuestionPanel
+            label={`${name(lastAnswer.player)}の解答`}
+            question={lastAnswer.question}
+            disabled={true}
+            pickedIndex={lastAnswer.choiceIndex}
+          />
+        )}
+
+        <button className="secondary-button" onClick={onBackToMenu}>
+          メニューに戻る
+        </button>
       </div>
     </div>
   )

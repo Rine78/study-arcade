@@ -183,9 +183,8 @@ h1 {
   font-weight: bold;
 }
 
-/* 「もう一度遊ぶ」ボタン。
-   display を指定すると hidden 属性が効かなくなるので、ここでは指定しない */
-.restart {
+/* 目立たせるボタン(「ゲーム開始」「もう一度遊ぶ」) */
+.primary-button {
   align-self: flex-start;
   padding: 10px 20px;
   font-size: 15px;
@@ -196,19 +195,36 @@ h1 {
   border-radius: var(--radius);
   cursor: pointer;
 }
-.restart:hover {
+.primary-button:hover {
   opacity: 0.85;
 }
+.primary-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
-/* 問題のカード。中身が空のとき(マスを選んでいないとき)は表示しない */
+/* 控えめなボタン(「メニューに戻る」) */
+.secondary-button {
+  align-self: flex-start;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.secondary-button:hover {
+  color: var(--color-text);
+  border-color: var(--color-muted);
+}
+
+/* 問題のカード */
 .question {
   padding: 16px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-}
-.question:empty {
-  display: none;
 }
 
 /* 直前の解答結果を表示しているときの見出し(誰の解答か) */
@@ -271,6 +287,63 @@ h1 {
 }
 .choice.wrong::after {
   content: '不正解';
+}
+
+/* ========================================
+   メニュー画面
+   ======================================== */
+.menu {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.menu-section h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 選択肢のカード。選ばれているものは青く囲む */
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.option:hover {
+  border-color: var(--color-muted);
+}
+.option.selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.option-name {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.option-desc {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.menu-error {
+  margin: 0;
+  color: var(--color-danger);
 }
 
 /* ========================================
