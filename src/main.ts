@@ -12,7 +12,12 @@ import {
   canPlace,
   isGameOver,
 } from './othello/rules'
-import { isCorrect, loadQuestions, previewText } from './quiz/question'
+import {
+  type Question,
+  isCorrect,
+  loadQuestions,
+  previewText,
+} from './quiz/question'
 import { assignQuestions } from './quiz/assign'
 import {
   addMistake,
@@ -72,6 +77,21 @@ let loser: Cell | null = null
 
 const CPU_PLAYER = WHITE
 const CPU_ACCURACY = 0.7
+// CPU の番になってからマスを選ぶまでの時間(ミリ秒)。直前の解答結果を読む時間を兼ねる
+const CPU_SELECT_DELAY = 1500
+
+// 直前の解答(誰が・どの問題に・どれを選んだか)。次にマスが選ばれるまで問題の欄に表示する
+type LastAnswer = {
+  player: Cell
+  question: Question
+  choiceIndex: number
+}
+let lastAnswer: LastAnswer | null = null
+
+// CPU の番かどうか(CPU の番の間は、人の操作を受け付けない)
+function isCpuTurn(): boolean {
+  return currentPlayer === CPU_PLAYER
+}
 
 function mistakesOf(player: Cell): number[][] {
   return player === BLACK ? blackMistakes : whiteMistakes
@@ -96,6 +116,7 @@ function cpuTurn(board: Cell[][]): void {
     const move = chooseMove(board, CPU_PLAYER)
     if (move === null) return
     selected = move
+    lastAnswer = null
     render()
     setTimeout(
       () => {
@@ -106,7 +127,7 @@ function cpuTurn(board: Cell[][]): void {
       },
       randomInt(1000, 3000),
     )
-  }, 500)
+  }, CPU_SELECT_DELAY)
 }
 
 function answerQuestion(
@@ -117,6 +138,8 @@ function answerQuestion(
 ): void {
   const q = questionBoard[row][col]
   if (q === null) return
+  // 手番が変わる前に、誰の解答かを記録しておく
+  lastAnswer = { player: currentPlayer, question: q, choiceIndex }
   if (isCorrect(q, choiceIndex)) {
     placeStone(board, row, col, currentPlayer)
     endTurn(board)
@@ -148,6 +171,9 @@ function renderStatus(board: Cell[][]): void {
     }
   } else {
     currentPlayerEl.textContent = `${playerName(currentPlayer)}の番`
+    if (isCpuTurn()) {
+      currentPlayerEl.textContent += '(考え中…)'
+    }
     if (message !== '') {
       currentPlayerEl.textContent += ` ${message}`
     }
@@ -195,6 +221,7 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       if (
         loser === null &&
         selected === null &&
+        !isCpuTurn() &&
         canPlace(board, i, j, currentPlayer)
       ) {
         cellEl.classList.add('placeable')
@@ -209,8 +236,10 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
       cellEl.addEventListener('click', () => {
         if (loser !== null) return
         if (selected !== null) return
+        if (isCpuTurn()) return
         if (!canPlace(board, i, j, currentPlayer)) return
         selected = [i, j]
+        lastAnswer = null
         message = ''
         render()
       })
@@ -235,13 +264,43 @@ function renderBoard(board: Cell[][], container: HTMLElement): void {
   }
 }
 
+// 問題の欄。マスを選んでいれば解答用の問題を、選んでいなければ直前の解答結果を表示する
 function renderQuestion(board: Cell[][]): void {
   questionEl.replaceChildren()
   const pos = selected
-  if (pos === null) return
-  const [row, col] = pos
-  const q = questionBoard[row][col]
-  if (q === null) return
+  if (pos !== null) {
+    const [row, col] = pos
+    const q = questionBoard[row][col]
+    if (q === null) return
+    const buttons = renderQuestionBody(q)
+    for (let k = 0; k < buttons.length; k++) {
+      // CPU が答えている間は、ボタンを押せないようにする
+      buttons[k].disabled = isCpuTurn()
+      buttons[k].addEventListener('click', () => {
+        answerQuestion(board, row, col, k)
+      })
+    }
+    return
+  }
+
+  const last = lastAnswer
+  if (last === null) return
+  const labelEl = document.createElement('p')
+  labelEl.className = 'question-label'
+  labelEl.textContent = `${playerName(last.player)}の解答`
+  questionEl.appendChild(labelEl)
+  const buttons = renderQuestionBody(last.question)
+  for (let k = 0; k < buttons.length; k++) {
+    // 結果の表示なので、どのボタンも押せない
+    buttons[k].disabled = true
+    if (k === last.choiceIndex) {
+      buttons[k].classList.add(isCorrect(last.question, k) ? 'correct' : 'wrong')
+    }
+  }
+}
+
+// 問題文と選択肢のボタンを問題の欄に追加し、作ったボタンを返す
+function renderQuestionBody(q: Question): HTMLButtonElement[] {
   const questionTextEl = document.createElement('p')
   questionTextEl.className = 'question-text'
   questionTextEl.textContent = q.text
@@ -249,15 +308,15 @@ function renderQuestion(board: Cell[][]): void {
   const choicesEl = document.createElement('div')
   choicesEl.className = 'choices'
   questionEl.appendChild(choicesEl)
+  const buttons: HTMLButtonElement[] = []
   for (let k = 0; k < q.choices.length; k++) {
     const questionButtonEl = document.createElement('button')
     questionButtonEl.className = 'choice'
     questionButtonEl.textContent = q.choices[k]
     choicesEl.appendChild(questionButtonEl)
-    questionButtonEl.addEventListener('click', () => {
-      answerQuestion(board, row, col, k)
-    })
+    buttons.push(questionButtonEl)
   }
+  return buttons
 }
 
 function render(): void {

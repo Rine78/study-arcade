@@ -13,6 +13,9 @@
   --color-accent: #2f6fde;
   --color-accent-soft: #e6eefc;
   --color-danger: #d64545;
+  --color-danger-soft: #fdecec;
+  --color-success: #2e8b57;
+  --color-success-soft: #e8f5ee;
 
   --color-board: #2e8b57;
   --color-board-hover: #3aa06a;
@@ -191,6 +194,13 @@ h1 {
   display: none;
 }
 
+/* 直前の解答結果を表示しているときの見出し(誰の解答か) */
+.question-label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
 .question-text {
   margin: 0 0 12px;
   font-size: 16px;
@@ -212,9 +222,38 @@ h1 {
   border-radius: var(--radius);
   cursor: pointer;
 }
-.choice:hover {
+/* 押せないボタン(CPU の番)は hover で反応させない */
+.choice:not(:disabled):hover {
   border-color: var(--color-accent);
   background: var(--color-accent-soft);
+}
+.choice:disabled {
+  cursor: default;
+  color: var(--color-muted);
+}
+
+/* 選んだ選択肢(人も CPU も)。正解なら緑、不正解なら赤で示し、右端に結果を出す */
+.choice.correct,
+.choice.wrong {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+.choice.correct {
+  color: var(--color-success);
+  border: 2px solid var(--color-success);
+  background: var(--color-success-soft);
+}
+.choice.wrong {
+  color: var(--color-danger);
+  border: 2px solid var(--color-danger);
+  background: var(--color-danger-soft);
+}
+.choice.correct::after {
+  content: '正解';
+}
+.choice.wrong::after {
+  content: '不正解';
 }
 
 /* ========================================
