@@ -1,5 +1,5 @@
 import { type Cell, BLACK, WHITE } from '../othello/rules'
-import { type Question, previewText } from '../quiz/question'
+import { type Question, cellPreview } from '../quiz/question'
 
 type CellInfoProps = {
   row: number
@@ -30,8 +30,8 @@ export function CellInfo({
         ({row + 1}, {col + 1}) のマス
       </p>
       <p className="cell-info-question">
-        {/* 答えるマスを決めるまでは、問題文の先頭5文字だけ見せる */}
-        {question !== null ? previewText(question, 5) : '問題なし'}
+        {/* 答えるマスを決めるまでは、問題文の先頭だけ見せる(文字数は問題ごと) */}
+        {question !== null ? cellPreview(question) : '問題なし'}
       </p>
       <p className={placeable ? 'cell-info-ok' : 'cell-info-ng'}>
         {placeable ? '置けます' : '今は置けません'}

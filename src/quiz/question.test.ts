@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vitest'
-import { type Question, isCorrect, previewText } from './question'
+import {
+  type Question,
+  DEFAULT_PREVIEW_LENGTH,
+  cellPreview,
+  isCorrect,
+  previewText,
+} from './question'
 
 // テスト用の問題。sampleQuestions は後で中身が変わるので、テストでは使わない
 const question: Question = {
@@ -30,5 +36,22 @@ describe('previewText', () => {
 
   test('問題文が短いときは、そのまま返す', () => {
     expect(previewText(question, 20)).toBe('0123456789')
+  })
+})
+
+describe('cellPreview', () => {
+  test('previewLength を書いていなければ、決まった文字数だけ見せる', () => {
+    // question の問題文は '0123456789'
+    expect(cellPreview(question)).toBe(
+      `${'0123456789'.slice(0, DEFAULT_PREVIEW_LENGTH)}…`,
+    )
+  })
+
+  test('previewLength を書いた問題は、その文字数だけ見せる', () => {
+    expect(cellPreview({ ...question, previewLength: 3 })).toBe('012…')
+  })
+
+  test('previewLength が問題文より長ければ、全文を見せる', () => {
+    expect(cellPreview({ ...question, previewLength: 30 })).toBe('0123456789')
   })
 })
