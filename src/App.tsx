@@ -166,7 +166,7 @@ function App() {
 
   return (
     <>
-      <h1>問題オセロ</h1>
+      <h1>クイズオセロ</h1>
       <MenuScreen
         // 設定が変わったらメニューを作り直し、選択を反映する
         key={`${lastSettings.mode}-${lastSettings.genreId}`}
