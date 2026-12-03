@@ -20,6 +20,8 @@ import {
   MAX_MISTAKES,
   totalMistakes,
 } from './quiz/mistakes'
+import { chooseAnswer, chooseMove } from './cpu/cpu'
+import { randomInt } from './quiz/random'
 
 function playerName(player: Cell): string {
   return player === BLACK ? '先手(黒)' : '後手(白)'
@@ -68,6 +70,9 @@ const questionBoard = assignQuestions(gameBoard, questions)
 
 let loser: Cell | null = null
 
+const CPU_PLAYER = WHITE
+const CPU_ACCURACY = 0.7
+
 function mistakesOf(player: Cell): number[][] {
   return player === BLACK ? blackMistakes : whiteMistakes
 }
@@ -82,6 +87,26 @@ function endTurn(board: Cell[][]): void {
     message = `${playerName(currentPlayer)}:パス`
     currentPlayer = opponent(currentPlayer)
   }
+}
+
+function cpuTurn(board: Cell[][]): void {
+  if (loser !== null || currentPlayer !== CPU_PLAYER || isGameOver(board))
+    return
+  setTimeout(() => {
+    const move = chooseMove(board, CPU_PLAYER)
+    if (move === null) return
+    selected = move
+    render()
+    setTimeout(
+      () => {
+        const [row, col] = move
+        const q = questionBoard[row][col]
+        if (q === null) return
+        answerQuestion(board, row, col, chooseAnswer(q, CPU_ACCURACY))
+      },
+      randomInt(1000, 3000),
+    )
+  }, 500)
 }
 
 function answerQuestion(
@@ -106,6 +131,7 @@ function answerQuestion(
   }
   selected = null
   render()
+  cpuTurn(board)
 }
 
 function renderStatus(board: Cell[][]): void {
